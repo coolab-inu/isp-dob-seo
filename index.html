@@ -1,0 +1,2569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d0f12">
+<meta name="description" content="Hardware validation of disturbance observer-based elevation control on a wave simulation platform: six runs (steady cam, irregular cam, added mass), observer off against on, with tracked rig videos, logged signals and a 3D replay.">
+<link rel="alternate" hreflang="en" href="https://coolab-inu.github.io/isp-dob-seo/">
+<link rel="alternate" hreflang="ko" href="https://coolab-inu.github.io/isp-dob-seo/ko/">
+<style>:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Disturbance Observer-based Elevation Control System for a Launch Platform in a Wave Simulation Environment</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one clock. Two clips and every trace hang off a single playhead; the page reads top to bottom as video, response, signals, numbers, rig. */
+:root{
+  color-scheme:dark;      /* the page is always dark (user, 2026-11-25); the light values are gone */
+  --plane:#0d0f12; --surface:#16191e; --ink:#eceef1; --ink-2:#b7bcc5; --muted:#8b919b;
+  --rule:#2a2e36; --grid:#21252b; --axis:#3b4049; --band:rgba(255,255,255,.055);
+  --off:#d95926; --on:#3987e5;
+  /* six runs in the comparison: colour is the observer (the pair above, which clears the colour-blind and normal-vision
+     checks on this dark page); the condition is the line style and the dot's shape (steady: solid, filled dot; irregular:
+     dashed, ring; added mass: dotted, square). Six distinct hues did not pass the checks. */
+  --em:#8db6ff; --em-2:#ff9283; --hero-dim:.84; --tip-bg:rgba(236,238,241,.82);
+  --btn:#eceef1; --btn-ink:#0d0f12;
+  --video-bg:#0b0d10; --chip-bg:rgba(10,12,15,.74); --chip-ink:#f4f5f7;
+  --mk-off:#ff9457; --mk-on:#6fb4ff; --mk-ink:#ffffff;
+  --m-frame:#313741; --m-deck:#3f4755; --m-cam:#5c6575; --m-edge:#aeb5c0;
+  --font-display:"Archivo","IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;
+  --font-body:"IBM Plex Sans","IBM Plex Sans KR",system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --font-data:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,"Cascadia Mono",Consolas,"Malgun Gothic",monospace;
+}
+/* blocks rise into place as they come on screen (as on the cube page). Only when the script below the style turns it on:
+   on the page itself (not in its own frame), with motion allowed, and with IntersectionObserver. */
+html.rv-on .rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+html.rv-on .rv.in{opacity:1;transform:none}
+@media print{html.rv-on .rv{opacity:1;transform:none;transition:none}}
+
+*{box-sizing:border-box}
+body{background:var(--plane);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--plane)}
+.wrap{max-width:1120px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px),4vw);padding-right:max(16px,env(safe-area-inset-right,0px),4vw)}
+h1,h2,h3,p,figure,dl,dd,ol,ul{margin:0}
+ol,ul{padding:0;list-style:none}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--plane);border-bottom:1px solid var(--rule)}
+.nav .wrap{display:flex;align-items:center;gap:8px 18px;min-height:48px}
+.brand{display:flex;align-items:center;flex:none}
+.brand img{height:34px;width:auto}
+.links{display:flex;gap:4px;overflow-x:auto;min-width:0;margin-left:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.links::-webkit-scrollbar{display:none}
+/* the links slide sideways when they do not fit; a fade on a side means more links that way */
+.links.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.links.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
+.links.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.links a{font-size:13.5px;text-decoration:none;color:var(--ink-2);padding:6px 10px;border-radius:4px;white-space:nowrap}
+.links a:hover{color:var(--ink);background:var(--grid)}
+.links a[aria-current="true"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.seg.lang{flex:none}
+.seg.lang button{padding:4px 9px;font-size:12.5px}
+
+/* ---------- header ---------- */
+.head{padding-block:44px 30px}
+.eyebrow{font-family:var(--font-data);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--font-display);font-stretch:112%;font-weight:700;font-size:clamp(1.35rem,3.3vw,2.5rem);line-height:1.1;letter-spacing:-.012em;text-wrap:balance;margin-top:14px;max-width:31ch}
+h1 .nb{white-space:nowrap}
+.lede{font-size:clamp(1.02rem,1.5vw,1.16rem);color:var(--ink-2);max-width:62ch;margin-top:18px}
+/* banded header: the concept loop as a full-width band, the title over its lower part. Not ".band": the charts' cam
+   stretch is an SVG rect of that class, and the band's height went onto it (it grew over the buttons under the chart). */
+.head.banded{padding-block:0 30px}
+.hero-band{position:relative;height:clamp(360px,44vw,580px);overflow:hidden;background:var(--video-bg)}
+.hero-band video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%;filter:brightness(.86) saturate(.95)}
+.hero-band::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to top,var(--plane) 0%,rgba(13,15,18,.86) 22%,rgba(13,15,18,.35) 52%,rgba(13,15,18,0) 72%,rgba(13,15,18,.45) 100%)}
+.band-text{position:absolute;left:0;right:0;bottom:22px;z-index:1}
+.band-text .eyebrow{color:var(--ink-2)}
+.band-text h1{max-width:28ch;text-shadow:0 1px 18px rgba(0,0,0,.45)}
+.head-body .lede{margin-top:14px}
+/* the sentences that must be read */
+.hl{display:inline-block;font-style:normal;font-weight:inherit;color:var(--em)}      /* colour only: a heavier weight clogged the Hangul strokes at text size */
+.hl.r{color:var(--em-2)}
+.ck{display:inline-block}                       /* a chunk that stays in one piece */
+.sn{display:inline-block}                       /* a sentence; lines break at sentence ends first, in both languages */
+.stats-wrap{margin-top:34px;border-top:1px solid var(--ink)}
+.stats-cap{font-size:13.5px;color:var(--ink-2);padding-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats .stat .fig{font-size:clamp(2.1rem,4.4vw,3.2rem);line-height:1}      /* the three the same size (user) */
+.byline{margin-top:14px;font-size:15px;color:var(--ink);font-weight:500}
+.stat{padding:8px 20px 4px 0;min-width:0}
+.stat + .stat{padding-left:20px;border-left:1px solid var(--rule)}
+.stat dt{font-size:13.5px;color:var(--ink-2)}
+.stat dd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:6px}
+.stat .fig{font-family:var(--font-display);font-stretch:108%;font-weight:700;font-size:1.9rem;line-height:1.1;letter-spacing:-.01em}
+.stat .from{font-family:var(--font-data);font-size:13px;color:var(--ink-2);white-space:nowrap}
+
+/* ---------- sections ---------- */
+section{padding-block:38px;scroll-margin-top:56px}
+.embed-frame{display:block;width:100%;height:1300px;border:0;background:transparent}
+/* inside the frame (?embed=1): only the clips, their chart and the metrics */
+html.embed .nav,html.embed header.head,html.embed #signals,html.embed #replay,html.embed #metrics,html.embed #irr,html.embed #mass,html.embed #cmp,html.embed #rig,html.embed footer,html.embed .dock{display:none!important}
+html.embed #runs .sec-head h2,html.embed #runs .sec-head .sub{display:none}
+html.embed #runs .sec-head{justify-content:flex-end}
+html.embed section{padding-block:0 28px;border-top:0}
+html.embed,html.embed body{overflow:hidden}
+html.embed .wrap{max-width:none;padding-left:0;padding-right:0}      /* the page around the frame already has the margins */
+section + section{border-top:1px solid var(--rule)}
+h2{font-family:var(--font-display);font-stretch:110%;font-weight:650;font-size:clamp(1.45rem,2.6vw,1.9rem);line-height:1.12;letter-spacing:-.008em;text-wrap:balance}
+.sub{color:var(--ink-2);max-width:66ch;margin-top:10px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-bottom:20px}
+.sec-head > div{min-width:0}
+h3{font-family:var(--font-body);font-weight:600;font-size:15px}
+.cap{font-size:13.5px;color:var(--ink-2);max-width:74ch;margin-top:10px}
+.tnote{font-size:13px;color:var(--muted);max-width:80ch;margin-top:12px}
+
+/* ---------- series keys ---------- */
+.k{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px;border-radius:1px}
+.k.off,.k.ioff,.k.moff{border-color:var(--off)} .k.on,.k.ion,.k.mon{border-color:var(--on)}
+.k.ioff,.k.ion{border-top-style:dashed} .k.moff,.k.mon{border-top-style:dotted;border-top-width:3px}
+.k.ref{border-top:1px dashed var(--ink-2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--ink)}
+.dot.off,.dot.moff{background:var(--off)} .dot.on,.dot.mon{background:var(--on)}
+.dot.ioff{background:transparent;box-shadow:inset 0 0 0 2px var(--off)} .dot.ion{background:transparent;box-shadow:inset 0 0 0 2px var(--on)}
+.dot.moff,.dot.mon{border-radius:1.5px}
+
+/* ---------- clips ---------- */
+.clips{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frame{position:relative;aspect-ratio:960/836;max-width:100%;background:var(--video-bg);border-radius:6px;overflow:hidden;cursor:zoom-in;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.frame video{display:block;width:100%;height:100%;object-fit:cover;transform-origin:0 0}
+/* Until a clip has a frame of its own, the still of the same moment (its poster, 9.0 s) shows behind it instead of a black box:
+   a seek hides a video's poster, and a phone does not fetch the frame before playback. */
+.frame{background-size:cover;background-position:center;background-repeat:no-repeat}
+.frame video.wait{opacity:0}
+.chip{position:absolute;background:var(--chip-bg);color:var(--chip-ink);border-radius:4px;padding:4px 8px;font-size:12.5px;line-height:1.3;pointer-events:none}
+.chip.tag{left:10px;top:10px;font-weight:500}
+.chip.rate{right:10px;top:10px;font-family:var(--font-data);font-size:12px}
+.chip.read{left:10px;bottom:10px;display:flex;gap:14px;font-family:var(--font-data);font-size:12px}
+.chip.read b{font-weight:500;font-variant-numeric:tabular-nums}
+
+.marks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1.2px rgba(0,0,0,.9))}
+.marks *{vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mk-path{stroke-width:1.25;opacity:.55}
+.mk-recent{stroke-width:2.25}
+.marks circle.mk-dotbg{fill:var(--mk-ink);stroke:none}
+.marks circle.mk-dot,.marks circle.mk-tip{stroke:none}
+.marks circle.off,.marks circle.ioff,.marks circle.moff{fill:var(--mk-off)} .marks circle.on,.marks circle.ion,.marks circle.mon{fill:var(--mk-on)}
+.mk-line{stroke-width:2.25}
+.mk-axis{stroke-width:1.75}
+.mk-ref{stroke:var(--mk-ink);stroke-width:1.1;stroke-dasharray:4 4}
+.mk-tgt{stroke:var(--mk-ink);stroke-width:1.6;stroke-dasharray:10 6}
+.mk-ground{stroke:var(--mk-ink);stroke-width:1.2;opacity:.85}
+.mk-ring{stroke:var(--mk-ink);stroke-width:1.7}
+.mk-arc{stroke:var(--mk-ink);stroke-width:1.25}
+.marks .off,.marks .ioff,.marks .moff{stroke:var(--mk-off)} .marks .on,.marks .ion,.marks .mon{stroke:var(--mk-on)}
+.mk-lab{position:absolute;transform:translate(-50%,-50%);background:var(--chip-bg);color:var(--chip-ink);font:500 12px/1.35 var(--font-data);font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:3px;white-space:nowrap;pointer-events:none}
+.mk-lab b{font-weight:500}
+.marks-off .marks,.marks-off .mk-lab{display:none}
+/* zoom: the picture scales, the tracked marks keep their screen size */
+.zbox{position:absolute;border:1.5px solid #fff;background:rgba(255,255,255,.14);box-shadow:0 0 0 1px rgba(0,0,0,.75);pointer-events:none}
+.frame.need-tap::before{content:"";position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--chip-bg);pointer-events:none}
+.frame.need-tap::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:22px;margin:-11px 0 0 -7px;background:var(--chip-ink);clip-path:polygon(0 0,100% 50%,0 100%);pointer-events:none}
+.zreset{position:absolute;right:10px;bottom:10px;border:0;border-radius:4px;background:var(--chip-bg);color:var(--chip-ink);padding:5px 9px;font:500 12px/1.3 var(--font-data);cursor:pointer}
+.vals{display:none}
+/* what the lines and symbols on the clips mean */
+.key{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13px;color:var(--ink-2)}
+.key li{display:flex;align-items:center;gap:7px;min-width:0}
+.key b{font-family:var(--font-data);font-weight:500;color:var(--ink);white-space:nowrap}
+.kl{flex:none;width:28px;height:2px;background:repeating-linear-gradient(90deg,var(--ink) 0 9px,transparent 9px 14px)}
+.kl.ground{height:1px;background:var(--ink-2)}
+/* tools beside a section title: a plain button, and a hint that shows for a few seconds when it is pressed */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tip-host{position:relative}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);padding:6px 11px;font-size:13px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.btn[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.tip .sn{display:block}                         /* the hint: one sentence per line */
+.tip .for-mouse{display:block} .tip .for-touch{display:none}
+@media (pointer:coarse){.tip .for-mouse{display:none} .tip .for-touch{display:block}}
+.tip .sn + .sn{margin-top:2px}
+.tip.up{top:auto;bottom:calc(100% + 8px)}      /* a hint under a chart opens upward, over the chart (and inside the frame of the added-disturbance section) */
+.tip{position:absolute;right:0;top:calc(100% + 8px);z-index:7;width:max-content;max-width:min(320px,84vw);background:var(--tip-bg);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:var(--btn-ink);border-radius:6px;padding:9px 12px;font-size:13px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:20px}
+.pick-g{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%}
+.pick-l{font-family:var(--font-data);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+
+/* ---------- transport ---------- */
+.transport{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;margin-top:14px}
+.play{width:42px;height:42px;border-radius:50%;border:0;background:var(--btn);color:var(--btn-ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.play svg{width:16px;height:16px;fill:currentColor}
+.play .i-pause{display:none}
+.play[aria-pressed="true"] .i-pause{display:block}
+.play[aria-pressed="true"] .i-play{display:none}
+.clock{font-family:var(--font-data);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:10.5ch}
+.rail{position:relative;height:44px;min-width:0}
+.rail .bands{position:absolute;left:7px;right:7px;top:9px;height:6px;border-radius:3px;background:var(--grid);overflow:hidden}
+.rail .bands i{position:absolute;top:0;bottom:0;left:17.53%;width:64.94%;background:var(--axis)}      /* the cam runs 5-25 s on a -0.4..30.4 s rail */
+.rail .ticks{position:absolute;left:7px;right:7px;top:26px;height:16px;font-family:var(--font-data);font-size:11px;color:var(--muted)}
+.rail .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.rail .ticks span.l{transform:none}
+.rail .ticks span.r{transform:translateX(-100%)}
+.rail .ticks em{font-style:normal}
+@media (max-width:640px){.rail .ticks em{display:none}}
+.scrub{position:absolute;left:0;right:0;top:0;width:100%;height:24px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline-offset:4px}
+.scrub::-webkit-slider-runnable-track{height:24px;background:transparent}
+.scrub::-moz-range-track{height:24px;background:transparent}
+.scrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:4px;border:0;border-radius:50%;background:var(--ink);box-shadow:none}
+.scrub::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--ink);box-shadow:none}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:6px 11px;font-size:13px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.seg button + button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink)}
+.seg.mono button{font-family:var(--font-data);font-size:12.5px}
+
+/* ---------- charts ---------- */
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:6px}
+.chart{padding:14px 14px 8px;min-width:0}
+.stack .chart + .chart{border-top:1px solid var(--rule)}
+.chart-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 18px;margin-bottom:6px}
+.chart-title{font-size:14px;font-weight:600}
+.chart-title span{font-weight:400;color:var(--muted);margin-left:6px}
+.legend{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--ink-2)}
+.legend > span{white-space:nowrap}
+.legend > .lt{cursor:pointer;border-radius:4px;padding:1px 5px;margin:-1px -5px;user-select:none;-webkit-user-select:none;transition:opacity .15s}
+.legend > .lt:hover{background:var(--grid)}
+.legend > .lt[aria-pressed="false"]{opacity:.4}
+.legend > .lt[aria-pressed="false"] > span{text-decoration:line-through}      /* hidden from the chart; a press brings it back */
+.legend b{font-family:var(--font-data);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;margin-left:6px;display:inline-block;min-width:6.5ch;text-align:right}
+.plot{position:relative;height:150px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.plot.tall{height:clamp(220px,34vw,320px)}
+.plot svg{display:block;width:100%;height:100%;overflow:visible}
+.plot .grid{stroke:var(--grid);stroke-width:1}
+.plot .base{stroke:var(--axis);stroke-width:1}
+.plot .ref{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:5 4}
+.plot .band{fill:var(--band)}
+.plot .tick{fill:var(--muted);font:11px var(--font-body);font-variant-numeric:tabular-nums}
+.plot .note{fill:var(--muted);font:11px var(--font-body);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}      /* a halo keeps notes readable where a line runs under them */
+.plot .ln{fill:none;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.plot.tall .ln{stroke-width:2}
+.plot .ln.off,.plot .ln.ioff,.plot .ln.moff{stroke:var(--off)} .plot .ln.on,.plot .ln.ion,.plot .ln.mon{stroke:var(--on)}
+.plot .ln.ioff,.plot .ln.ion{stroke-dasharray:7 4} .plot .ln.moff,.plot .ln.mon{stroke-dasharray:1.5 3.5;stroke-width:2.4}
+.plot .pt{stroke:var(--surface);stroke-width:2}
+.plot .pt.off,.plot .pt.ioff,.plot .pt.moff{fill:var(--off)} .plot .pt.on,.plot .pt.ion,.plot .pt.mon{fill:var(--on)}
+.ph,.cx{position:absolute;left:0;width:0;border-left:1px solid var(--ink);pointer-events:none;will-change:transform}
+.cx{border-left:1px dashed var(--muted)}
+.ph::before{content:"";position:absolute;left:-4.5px;top:-5px;border:4px solid transparent;border-top:6px solid var(--ink)}
+.cx-lab{position:absolute;top:-4px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);font-family:var(--font-data);font-size:11px;padding:2px 6px;border-radius:3px;pointer-events:none;white-space:nowrap}
+
+/* ---------- table ---------- */
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
+th,td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
+thead th{font-size:12.5px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--ink)}
+td.n,th.n{text-align:right;font-family:var(--font-data);font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:0;padding-left:18px}
+td.n:last-child,th.n:last-child{padding-right:8px}      /* the change column was cut at the box's right edge */
+tbody th{font-weight:500}
+tbody th small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+tr.grp th{font-size:13.5px;font-weight:600;color:var(--ink);background:var(--grid);padding:9px 10px;border-bottom:0}
+tr.grp:not(:first-child) th{border-top:14px solid var(--plane)}
+/* both experiments side by side: a rule before each, and its name over its three columns */
+th.gs,td.gs{border-left:1px solid var(--rule)}
+thead tr.sets th.set{text-align:center;padding-right:0;font-size:13px;font-weight:600;color:var(--ink);border-bottom-color:var(--rule)}
+/* where the table is wider than the screen it slides sideways, and the metric names stay put */
+.tbl-wrap tbody th[scope="row"],.tbl-wrap thead tr.sets th:first-child{position:sticky;left:0;z-index:1;background:var(--plane)}
+
+/* ---------- comparison of two to four runs from both experiments ---------- */
+.cmp-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.cmp-pick .pick-l{transition:color .2s}
+.cmp-pick .pick-l.warn{color:var(--em-2)}                  /* a press that would leave fewer than two */
+.cmp-runs{display:flex;flex-wrap:wrap;gap:6px}
+.run-btn{display:inline-flex;align-items:center;border:1px solid var(--rule);border-radius:6px;background:var(--surface);padding:6px 11px 6px 9px;font-size:13px;line-height:1.35;color:var(--muted);cursor:pointer;white-space:nowrap;text-align:left}
+.run-btn .dot{flex:none;width:10px;height:10px;box-shadow:inset 0 0 0 1.5px var(--axis);background:transparent}
+.run-btn[aria-pressed="true"]{color:var(--ink);border-color:var(--ink-2)}
+.run-btn[aria-pressed="true"] .dot{box-shadow:none}
+.run-btn[aria-pressed="true"] .dot.off,.run-btn[aria-pressed="true"] .dot.moff{background:var(--off)} .run-btn[aria-pressed="true"] .dot.on,.run-btn[aria-pressed="true"] .dot.mon{background:var(--on)}
+.run-btn[aria-pressed="true"] .dot.ioff{box-shadow:inset 0 0 0 2px var(--off)} .run-btn[aria-pressed="true"] .dot.ion{box-shadow:inset 0 0 0 2px var(--on)}
+.cmp-clips{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;margin-top:14px}
+.cclip[hidden]{display:none}
+.cclip .frame{cursor:pointer}
+.cclip figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--ink-2);min-width:0}
+.cclip figcaption .dot{margin-right:0;flex:none;align-self:center}
+.cclip figcaption b{margin-left:auto;font-family:var(--font-data);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp-foot{display:flex;justify-content:flex-end;margin-top:12px}
+.cmp-title{justify-content:space-between;padding:14px 14px 4px;margin-bottom:0}
+.crow{padding-top:8px;padding-bottom:4px}
+.cmp-scale{font-size:12px;color:var(--muted)}
+.crow:not([hidden]) ~ .crow:not([hidden]){border-top:1px solid var(--rule)}
+.crow .chart-head{margin-bottom:0}
+.crow .plot{height:118px}
+.crow.xl .plot{height:134px}
+.crow .plot .ln{stroke-dasharray:none;stroke-width:1.6}      /* one run per row: solid lines; the row's name says which */
+@media (max-width:640px){.crow .plot{height:104px}.crow.xl .plot{height:120px}}
+.crow.empty .plot{height:30px;cursor:default}
+.crow.empty .plot .grid,.crow.empty .plot .tick,.crow.empty .plot .band,.crow.empty .plot .base,.crow.empty .ph,.crow.empty .cx,.crow.empty .cx-lab{display:none}
+@media (max-width:900px){.cmp-clips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- rig ---------- */
+.rig{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}
+.photo{position:relative;border-radius:6px;overflow:hidden;background:var(--video-bg)}
+.photo img{display:block;width:100%;height:auto;aspect-ratio:6/5;object-fit:cover}
+.pin{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:var(--chip-bg);color:var(--chip-ink);border:1.5px solid var(--chip-ink);font-family:var(--font-data);font-size:12px;display:grid;place-items:center}
+.parts{display:grid;gap:9px;counter-reset:p}
+.parts li{display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:14.5px;color:var(--ink-2)}
+.parts li::before{counter-increment:p;content:counter(p);width:22px;height:22px;border-radius:50%;border:1px solid var(--axis);font-family:var(--font-data);font-size:11.5px;display:grid;place-items:center;color:var(--ink)}
+.parts b{color:var(--ink);font-weight:600}
+.proto{margin-top:26px;border-top:1px solid var(--rule)}
+.proto li{display:grid;grid-template-columns:8.5ch 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14.5px;color:var(--ink-2)}
+.proto time{font-family:var(--font-data);font-size:13px;color:var(--ink)}
+
+/* ---------- 3D ---------- */
+.stage{position:relative;aspect-ratio:16/9;min-height:280px;max-width:100%;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.tag3d{position:absolute;left:0;top:0;background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:3px 8px;font-size:12.5px;line-height:1.3;white-space:nowrap;pointer-events:none}
+.stage-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--muted);font-size:14px}
+.stage-hint{position:absolute;right:12px;top:9px;font-size:12px;color:var(--muted);pointer-events:none}
+.dials{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.dial{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:8px 22px;align-items:center;padding:12px 16px;min-width:0}
+.dial svg{display:block;width:100%;height:auto;overflow:visible}
+.dl-arc{fill:none;stroke:var(--axis);stroke-width:1.5}
+.dl-tick{stroke:var(--ink-2);stroke-width:1}
+.dl-txt{fill:var(--muted);font:11px var(--font-body);font-variant-numeric:tabular-nums}
+.dl-needle{stroke-width:2.5;stroke-linecap:round}
+.dl-needle.off{stroke:var(--off)} .dl-needle.on{stroke:var(--on)}
+.dl-hub{fill:var(--ink)}
+.dial .nums{display:grid;gap:5px;font-size:13.5px;color:var(--ink-2);min-width:0}
+.dial .nums > div{display:flex;justify-content:space-between;gap:12px}
+.dial .nums b{font-family:var(--font-data);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dial .nums .who{font-size:14px;font-weight:600;color:var(--ink);justify-content:flex-start;gap:0;align-items:center;margin-bottom:2px}
+.how{margin-top:22px;display:grid;gap:8px;max-width:80ch}
+.how li{display:grid;grid-template-columns:8ch 1fr;gap:12px;font-size:14.5px;color:var(--ink-2)}
+.how b{color:var(--ink);font-weight:600}
+.how code{font-family:var(--font-data);font-size:13px;color:var(--ink)}
+
+footer{height:96px}      /* room for the fixed play bar */
+.tr3d{margin-top:12px}      /* the 3D replay's own play bar */
+.zsel{position:absolute;background:rgba(57,135,229,.14);border-left:1px solid var(--on);border-right:1px solid var(--on);pointer-events:none}      /* a stretch being picked to zoom into */
+
+/* ---------- dock ---------- */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--surface);border-top:1px solid var(--rule);padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.dock .wrap{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:14px}
+.dock .play{width:34px;height:34px}
+.dock .play svg{width:13px;height:13px}
+.dock .rail{height:24px}
+.dock .err{display:flex;gap:14px;font-family:var(--font-data);font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.dock .err b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;display:inline-block;min-width:6ch;text-align:right;margin-left:6px}
+
+@media (max-width:900px){
+  /* dial above its numbers, so the numbers never run out of a narrow card */
+  .dial{grid-template-columns:1fr}
+  .dial svg{max-width:280px;margin-inline:auto}
+}
+@media (max-width:820px){
+  .rig{grid-template-columns:1fr}
+  /* signal buttons become separate pills that wrap, so none runs off the screen */
+  .pick{gap:12px}
+  .pick-g{flex-direction:column;align-items:flex-start;gap:6px;width:100%}
+  .pick .seg{display:flex;flex-wrap:wrap;gap:6px;border:0;background:transparent;border-radius:0;overflow:visible}
+  .pick .seg button{border:1px solid var(--rule);border-radius:6px;background:var(--surface);padding:6px 10px}
+  .pick .seg button + button{border-left:1px solid var(--rule)}
+  .pick .seg button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+}
+@media (max-width:780px){
+  /* the nav goes to two rows: name and language on top, the section links under them, sliding sideways at their normal size */
+  .nav .wrap{flex-wrap:wrap;padding-block:8px 4px;gap:4px 12px}
+  .links{order:3;flex-basis:100%;margin-left:0}
+  .links a{padding:5px 9px;font-size:13px}
+  .links a:first-child{padding-left:0}
+  .seg.lang{margin-left:auto}
+  section{scroll-margin-top:92px}
+}
+@media (max-width:640px){
+  /* phones: one text face for everything, numbers included (tabular figures keep them from jumping) */
+  :root{--font-data:"IBM Plex Sans","IBM Plex Sans KR",system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  .head{padding-block:30px 22px}
+  /* phones: the band is a 16:9 strip and the title goes under it, on the page's own background */
+  .head.banded{padding-block:0 22px}
+  .hero-band{height:auto;overflow:visible}
+  .hero-band video{position:relative;height:auto;aspect-ratio:16/9;-webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent);mask-image:linear-gradient(to bottom,#000 72%,transparent)}
+  .hero-band::after{display:none}
+  .band-text{position:static;margin-top:-4px}
+  /* the three numbers stay in one row, smaller */
+  .stat{padding-right:8px}
+  .stat + .stat{padding-left:10px}
+  .stats .stat .fig{font-size:1.75rem}
+  .stat dd{gap:2px 8px}
+  .stat .from{font-size:11.5px}
+  /* clips one above the other at full width; the angles move from the picture to a line under it */
+  .clips{grid-template-columns:1fr;gap:14px}
+  .chip{font-size:11px;padding:3px 6px}
+  .chip.tag{left:6px;top:6px} .chip.rate{right:6px;top:6px;font-size:10.5px}
+  .chip.read{display:none}
+  .mk-lab{font-size:10.5px;padding:0 4px;line-height:1.45}
+  .mk-lab span{display:none}      /* the value is listed under the clip; the symbol marks where it is measured */
+  .zreset{right:6px;bottom:6px;font-size:11px;padding:4px 7px}
+  /* under each clip: symbol, its name, its value */
+  .vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:8px}
+  .brand img{height:30px}
+  .tip{left:0;right:auto;max-width:calc(100vw - 32px)}
+  .mk-ring{stroke-width:1.4}
+
+  .vals > span{display:grid;gap:1px;min-width:0}
+  .vals .vk{font-size:11.5px;line-height:1.3;color:var(--muted)}
+  .vals .vk i{font-style:normal;font-family:var(--font-data);color:var(--ink-2);margin-right:4px}
+  .vals b{font-family:var(--font-data);font-size:14px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+  .key{font-size:12.5px;gap:3px 16px}
+  .key .sym{display:none}
+  .mk-line{stroke-width:2}
+  .mk-axis{stroke-width:1.5}
+  .transport{grid-template-columns:auto 1fr auto}
+  .transport .rail{grid-column:1/-1;grid-row:2}
+  .seg.mono button{padding:6px 8px}      /* four speeds (0.25, 0.5, 0.75, 1) fit beside the clock */
+  .dock{display:none!important}      /* phones: no play bar following down the page (each section has its own controls) */
+  footer{height:24px}
+  .legend b{min-width:5.5ch}
+  .stage{aspect-ratio:4/3}
+  .stage-hint{font-size:11px;right:8px;left:8px;text-align:right}
+  .dials{gap:8px}
+  .dial{grid-template-columns:1fr;padding:10px 12px}
+  .how li{grid-template-columns:1fr;gap:2px}
+  /* the table fits the screen instead of scrolling sideways */
+  table{min-width:0;font-size:12.5px}
+  th,td{padding:8px 4px 8px 0}
+  td.n,th.n{padding-left:6px;font-size:12px}
+  thead th{font-size:11.5px}
+  td.gs,th.gs{padding-left:7px}
+  thead th.n{white-space:nowrap}
+  tbody th small{font-size:11.5px}
+  /* comparison: the four run buttons in two columns, the clips two to a row */
+  .cmp-runs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .run-btn{white-space:normal;font-size:12.5px;padding:6px 8px}
+  .cmp-clips{gap:8px}
+  .cclip figcaption{font-size:11.5px;gap:1px 6px}
+  .cclip figcaption b{font-size:12px}
+}
+@media (max-width:370px){
+  /* very narrow phones: the play row and the button groups still fit */
+  .transport{gap:8px 10px}
+  .seg button{padding:6px 8px;font-size:12.5px}
+  .seg.mono button{padding:6px 7px;font-size:12px}
+  .clock{font-size:13px;min-width:0}
+}
+/* Korean: break lines between words, and drop the wide tracking meant for Latin capitals */
+:lang(ko) body{word-break:keep-all;line-height:1.62}
+/* no single word left alone on the last line of a paragraph, where the browser supports it */
+.lede,.sub,.cap,.how span,.parts span,.proto span,tbody th,.stat dt{text-wrap:pretty}
+tbody th small{text-wrap:balance}
+:lang(ko) h1{font-stretch:100%;font-size:clamp(1.85rem,4.4vw,3rem);letter-spacing:-.02em;line-height:1.2;max-width:9.6em}
+:lang(ko) h2{font-stretch:100%;letter-spacing:-.015em;line-height:1.25}
+:lang(ko) .eyebrow,:lang(ko) .brand,:lang(ko) .pick-l,:lang(ko) tr.grp th{letter-spacing:.02em}
+/* Korean labels that hold words use the text face. In the fixed-width face the spaces are as wide as a letter,
+   which pulls Hangul words apart and makes the small labels look machine-set. */
+:lang(ko) .brand,:lang(ko) .eyebrow,:lang(ko) .stat .from,:lang(ko) .chip.rate,:lang(ko) .chip.read,:lang(ko) .mk-lab,:lang(ko) .zreset,
+:lang(ko) .pick-l,:lang(ko) .rail .ticks,:lang(ko) thead th.n,:lang(ko) tr.grp th,:lang(ko) .proto time,:lang(ko) .dock .err{font-family:var(--font-body);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* The page keeps the reader's place itself when the added-disturbance frame changes height (Safari has no scroll
+   anchoring, and Chrome's would add to that correction). */
+html{overflow-anchor:none}
+</style>
+</head>
+<body>
+<script>/* turn the rise-into-place on before anything is drawn, so blocks below the screen start out of place */
+(function (d) {
+  var framed = /[?&]embed=1(&|$)/.test(location.search) && window.parent !== window;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!framed && !still && 'IntersectionObserver' in window) d.classList.add('rv-on');
+})(document.documentElement);</script>
+
+<nav class="nav" aria-label="Sections" data-i18n-aria="nav.aria">
+  <div class="wrap">
+    <a class="brand" href="https://coolab-inu.github.io/" aria-label="COOL Lab"><img src="media/cool_lab_dark.png?v=c769bd6b" alt="COOL Lab, Control &amp; Observer Optimization Lab" width="325" height="120"></a>
+    <div class="links" id="links">
+      <a href="#runs" data-i18n="nav.runs">Runs</a>
+      <a href="#signals" data-i18n="nav.signals">Signals</a>
+      <a href="#replay" data-i18n="nav.replay">3D model</a>
+      <a href="#irr" data-i18n="nav.irr">Irregular</a>
+      <a href="#mass" data-i18n="nav.mass">Added mass</a>
+      <a href="#cmp" data-i18n="nav.cmp">Side by side</a>
+      <a href="#metrics" data-i18n="nav.metrics">Metrics</a>
+      <a href="#rig" data-i18n="nav.rig">Rig</a>
+    </div>
+    <div class="seg lang" role="group" aria-label="Language" data-i18n-aria="lang.aria">
+      <button type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
+      <button type="button" data-lang="ko" aria-pressed="false" lang="ko">한국어</button>
+    </div>
+  </div>
+</nav>
+
+<!-- The header differs from the sister page's (text left, loop right; user, 2026-11-27): the same concept loop runs as a band
+     across the whole width, with the title over its lower part; on a phone the title sits under the band. -->
+<header class="head banded">
+  <div class="hero-band">
+    <video id="v-hero" muted loop playsinline autoplay preload="metadata" poster="media/concept.jpg?v=a473cc3c" src="media/concept.mp4?v=60ac4d92" aria-label="Concept animation: a launch platform holding its elevation on a ship in waves" data-i18n-aria="hero.aria"></video>
+    <script>/* inside the page's own frame the header is hidden: drop its loop before the browser fetches it */
+    if (/[?&]embed=1(&|$)/.test(location.search) && window.parent !== window) { (function (h) { h.removeAttribute('autoplay'); h.preload = 'none'; h.removeAttribute('poster'); h.removeAttribute('src'); })(document.getElementById('v-hero')); }</script>
+    <div class="band-text">
+      <div class="wrap rv">
+        <p class="eyebrow" data-i18n="head.eyebrow">Hardware validation · wave simulation platform</p>
+        <h1 data-i18n-html="head.title">Disturbance <span class="nb">Observer-based</span> Elevation Control System for a Launch Platform in a Wave Simulation Environment</h1>
+        <p class="byline" data-i18n="head.by">Yeongchan Seo</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap head-body">
+  <p class="lede rv" data-i18n-html="head.lede">The launcher holds 45° while a cam rocks the base underneath it, imitating wave motion. Six runs in three conditions: a steady cam, an irregular cam speed, and an added mass. <em class="hl">In each pair only the disturbance observer (DOB) changes.</em></p>
+  <div class="stats-wrap rv">
+  <p class="stats-cap" data-i18n="stat.cap">Tracking RMSE while the cam runs, observer off → on</p>
+  <dl class="stats">
+    <div class="stat">
+      <dt data-i18n="stat.base">Steady cam</dt>
+      <dd><span class="fig" id="k-base">−66%</span><span class="from" id="k-base-d">0.81° → 0.27°</span></dd>
+    </div>
+    <div class="stat">
+      <dt data-i18n="stat.irr">Irregular cam</dt>
+      <dd><span class="fig" id="k-irr">−72%</span><span class="from" id="k-irr-d">0.75° → 0.21°</span></dd>
+    </div>
+    <div class="stat">
+      <dt data-i18n="stat.mass">Added mass</dt>
+      <dd><span class="fig" id="k-mass">−67%</span><span class="from" id="k-mass-d">0.86° → 0.29°</span></dd>
+    </div>
+  </dl>
+  </div>
+  </div>
+</header>
+
+<main>
+<section id="runs">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <h2 data-i18n="runs.title">The clips, on the test clock</h2>
+        <p class="sub" data-i18n-html="runs.sub">The launcher rises from rest to the 45° target before the log starts (0 s); the cam rocks the base from 5 to 25 s. Angles are read from a reference line through the hinge pin, parallel to the frame. <em class="hl">The long dashed line is the 45° target.</em></p>
+      </div>
+      <div class="tools">
+        <div class="tip-host">
+          <button class="btn" type="button" id="zoom-btn" aria-pressed="false" aria-describedby="zoom-tip"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3L14 14M4.9 6.8h3.8M6.8 4.9v3.8"/></svg><span data-i18n="zoom.btn">Zoom</span></button>
+          <div class="tip" id="zoom-tip" role="status" hidden><span class="for-mouse" data-i18n="zoom.tip">Drag across a clip to zoom into that area. Double-click to go back.</span><span class="for-touch" data-i18n="zoom.tip.touch">Press Zoom again to go back.</span></div>
+        </div>
+        <div class="seg" role="group" aria-label="Tracked marks on the clips" data-i18n-aria="marks.aria">
+          <button type="button" data-marks="on" aria-pressed="true" data-i18n="marks.on">Marks on</button>
+          <button type="button" data-marks="off" aria-pressed="false" data-i18n="marks.off">Off</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="clips rv">
+      <figure class="clip">
+        <div class="frame" data-toggle>
+          <video id="v-off" muted playsinline preload="auto" poster="media/base_off.jpg?v=c42f7b5d" src="media/base_off.mp4?v=3afd58b0" aria-label="Rig video, observer off" data-i18n-aria="video.off.aria"></video>
+          <div class="chip tag"><i class="dot off"></i><span data-i18n="run.off">Observer off</span></div>
+          <div class="chip rate" data-rate-label>1× real time</div>
+          <svg class="marks" data-marks-for="off" viewBox="0 0 960 836" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+          <div class="mk-lab" data-lab="th" hidden></div>
+          <div class="mk-lab" data-lab="deck" hidden></div>
+          <div class="zbox" hidden></div>
+          <button class="zreset" type="button" data-zreset hidden></button>
+          <div class="chip read"><span><span data-i18n="chip.tilt">error</span> <b id="r-off-tilt">–</b></span><span class="th"><span data-i18n="chip.deck">φ</span> <b id="r-off-deck">–</b></span></div>
+        </div>
+        <figcaption class="vals"><span><span class="vk"><i>θ</i><span data-i18n="key.th">elevation</span></span><b data-v="th">–</b></span><span><span class="vk"><i>φ</i><span data-i18n="key.deck">base angle</span></span><b data-v="deck">–</b></span></figcaption>
+      </figure>
+      <figure class="clip">
+        <div class="frame" data-toggle>
+          <video id="v-on" muted playsinline preload="auto" poster="media/base_on.jpg?v=87d35534" src="media/base_on.mp4?v=951dfee7" aria-label="Rig video, observer on" data-i18n-aria="video.on.aria"></video>
+          <div class="chip tag"><i class="dot on"></i><span data-i18n="run.on">Observer on</span></div>
+          <div class="chip rate" data-rate-label>1× real time</div>
+          <svg class="marks" data-marks-for="on" viewBox="0 0 960 836" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+          <div class="mk-lab" data-lab="th" hidden></div>
+          <div class="mk-lab" data-lab="deck" hidden></div>
+          <div class="zbox" hidden></div>
+          <button class="zreset" type="button" data-zreset hidden></button>
+          <div class="chip read"><span><span data-i18n="chip.tilt">error</span> <b id="r-on-tilt">–</b></span><span class="th"><span data-i18n="chip.deck">φ</span> <b id="r-on-deck">–</b></span></div>
+        </div>
+        <figcaption class="vals"><span><span class="vk"><i>θ</i><span data-i18n="key.th">elevation</span></span><b data-v="th">–</b></span><span><span class="vk"><i>φ</i><span data-i18n="key.deck">base angle</span></span><b data-v="deck">–</b></span></figcaption>
+      </figure>
+    </div>
+    <script>/* the framed sections show their own runs: switch the clips before the browser fetches the others.
+       The names are written out in double quotes so the build stamps them (?v=), the same as the comparison's copies. */
+    window.ISP_CLIPS = {
+      irr: { off: ["media/irr_off.mp4?v=12223dd3", "media/irr_off.jpg?v=e6322622"], on: ["media/irr_on.mp4?v=204fedbe", "media/irr_on.jpg?v=d6d82ca4"] },
+      mass: { off: ["media/mass_off.mp4?v=8bf03418", "media/mass_off.jpg?v=6beda0fd"], on: ["media/mass_on.mp4?v=aff74cf1", "media/mass_on.jpg?v=ec5f28f7"] }
+    };
+    (function () {
+      var m = /[?&]exp=(irr|mass)(&|$)/.exec(location.search);
+      if (!m || !/[?&]embed=1(&|$)/.test(location.search) || window.parent === window) return;
+      ['off', 'on'].forEach(function (k) { var v = document.getElementById('v-' + k), c = window.ISP_CLIPS[m[1]][k]; v.setAttribute('poster', c[1]); v.setAttribute('src', c[0]); });
+    })();</script>
+
+    <ul class="key rv" id="marks-key">
+      <li><i class="kl"></i><span data-i18n="key.tgt">Target elevation, 45°</span></li>
+      <li><i class="kl ground"></i><span data-i18n="key.ground">Reference line through the hinge pin, parallel to the frame</span></li>
+      <li class="sym"><b>θ</b><span data-i18n="key.th.long">elevation of the launcher</span></li>
+      <li class="sym"><b>φ</b><span data-i18n="key.deck.long">base angle from the reference line</span></li>
+    </ul>
+
+    <div class="transport rv" id="transport">
+      <button class="play" type="button" data-play aria-pressed="false" aria-label="Play both clips">
+        <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/></svg>
+      </button>
+      <output class="clock" data-clock>t = 0.00 s</output>
+      <div class="rail">
+        <div class="bands"><i></i></div>
+        <input class="scrub" id="scrub" type="range" min="-3.5" max="30.4" step="0.01" value="12" aria-label="Time in the run, seconds" data-i18n-aria="scrub.aria">
+        <div class="ticks" aria-hidden="true">
+          <span data-t="0">0</span><span data-t="5" class="l">5 s<em data-i18n="rail.cam"> · cam on</em></span><span data-t="15">15</span><span data-t="25" class="r"><em data-i18n="rail.camoff">cam off · </em>25 s</span><span data-t="30">30</span>
+        </div>
+      </div>
+      <div class="seg mono" role="group" aria-label="Playback speed" data-i18n-aria="speed.aria">
+        <button type="button" data-rate="0.25" aria-pressed="false">0.25×</button>
+        <button type="button" data-rate="0.5" aria-pressed="false">0.5×</button>
+        <button type="button" data-rate="0.75" aria-pressed="false">0.75×</button>
+        <button type="button" data-rate="1" aria-pressed="true">1×</button>
+      </div>
+    </div>
+
+    <div class="pick rv" id="pick">
+      <div class="pick-g">
+        <span class="pick-l" data-i18n="pick.logs">Logged runs</span>
+        <div class="seg" role="group" aria-label="Signals from the logged runs" data-i18n-aria="pick.logs.aria">
+          <button type="button" data-sig="err" aria-pressed="true" data-i18n="sig.err">Error</button>
+          <button type="button" data-sig="theta" aria-pressed="false" data-i18n="sig.theta">Angle θ</button>
+          <button type="button" data-sig="deck" aria-pressed="false" data-i18n="sig.deck">Base φ</button>
+          <button type="button" data-sig="dob" aria-pressed="false" data-i18n="sig.dob">DOB estimate</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card rv" style="margin-top:12px">
+      <figure class="chart" data-chart="main">
+        <div class="chart-head">
+          <div class="chart-title"><strong data-title>Tracking error θ − 45°</strong><span data-unit>deg</span></div>
+          <div class="legend">
+            <span data-leg="off"><i class="k off"></i><span data-i18n="run.off">Observer off</span><b data-val="off">–</b></span>
+            <span data-leg="on"><i class="k on"></i><span data-i18n="run.on">Observer on</span><b data-val="on">–</b></span>
+            <span data-leg="ref" hidden><i class="k ref"></i><span data-i18n="leg.target">Target 45°</span></span>
+          </div>
+        </div>
+        <div class="plot tall"><svg role="img" aria-label="Selected signal over time" data-i18n-aria="chart.main.aria"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+    </div>
+    <div class="sec-head rv" style="margin:12px 0 0;align-items:flex-start;justify-content:flex-end">
+      <div class="tools">
+        <div class="tip-host">
+          <button class="btn" type="button" data-gzoom="main" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3L14 14M4.9 6.8h3.8M6.8 4.9v3.8"/></svg><span data-i18n="zoom.btn">Zoom</span></button>
+          <div class="tip up" role="status" hidden><span class="for-mouse" data-i18n="gzoom.tip">Drag across a graph to zoom into that stretch. Double-click to go back.</span><span class="for-touch" data-i18n="zoom.tip.touch">Press Zoom again to go back.</span></div>
+        </div>
+        <div class="seg" role="group" aria-label="Time window" data-i18n-aria="view.aria" data-views>
+          <button type="button" data-view="full" aria-pressed="true" data-i18n="view.full">Full run</button>
+          <button type="button" data-view="dist" aria-pressed="false" data-i18n="view.dist">Cam on, 5–25 s</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="signals">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <h2 data-i18n="signals.title">What the controller was doing</h2>
+      </div>
+      <div class="tools">
+        <div class="tip-host">
+          <button class="btn" type="button" data-gzoom="sig" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3L14 14M4.9 6.8h3.8M6.8 4.9v3.8"/></svg><span data-i18n="zoom.btn">Zoom</span></button>
+          <div class="tip" role="status" hidden><span class="for-mouse" data-i18n="gzoom.tip">Drag across a graph to zoom into that stretch. Double-click to go back.</span><span class="for-touch" data-i18n="zoom.tip.touch">Press Zoom again to go back.</span></div>
+        </div>
+        <div class="seg" role="group" aria-label="Time window" data-i18n-aria="view.aria" data-views>
+          <button type="button" data-view="full" aria-pressed="true" data-i18n="view.full">Full run</button>
+          <button type="button" data-view="dist" aria-pressed="false" data-i18n="view.dist">Cam on, 5–25 s</button>
+        </div>
+      </div>
+    </div>
+    <div class="card stack rv">
+      <figure class="chart" data-chart="err">
+        <div class="chart-head">
+          <div class="chart-title" data-i18n-html="st.err">Tracking error θ − 45°<span>deg</span></div>
+          <div class="legend"><span><i class="k off"></i><span data-i18n="run.off">Observer off</span><b data-val="off">–</b></span><span><i class="k on"></i><span data-i18n="run.on">Observer on</span><b data-val="on">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Tracking error over time for both runs" data-i18n-aria="st.err.aria"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+      <figure class="chart" data-chart="deck">
+        <div class="chart-head">
+          <div class="chart-title" data-i18n-html="st.deck">Base angle φ<span>deg, from the frame's horizontal</span></div>
+          <div class="legend"><span><i class="k off"></i><span data-i18n="run.off">Observer off</span><b data-val="off">–</b></span><span><i class="k on"></i><span data-i18n="run.on">Observer on</span><b data-val="on">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Base angle over time for both runs" data-i18n-aria="st.deck.aria"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+      <figure class="chart" data-chart="dob">
+        <div class="chart-head">
+          <div class="chart-title" data-i18n-html="st.dob">DOB disturbance torque estimate d̂<span>mN·m, observer on</span></div>
+          <div class="legend"><span><i class="k on"></i><span data-i18n="run.on">Observer on</span><b data-val="on">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Observer disturbance estimate over time" data-i18n-aria="st.dob.aria"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="replay">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <h2 data-i18n="replay.title">3D model</h2>
+        <p class="sub" data-i18n-html="replay.sub"><em class="hl">The dashed line is the 45° target.</em></p>
+      </div>
+      <div class="seg" role="group" aria-label="Camera" data-i18n-aria="cam.aria">
+        <button type="button" data-cam="side" aria-pressed="true" data-i18n="cam.side">Video angle</button>
+        <button type="button" data-cam="iso" aria-pressed="false" data-i18n="cam.iso">Isometric</button>
+      </div>
+    </div>
+    <div class="card stage rv" id="stage">
+      <canvas id="gl" aria-label="3D model of the platform replaying both runs" data-i18n-aria="gl.aria"></canvas>
+      <div class="tag3d" data-tag="off" hidden><i class="dot off"></i><span data-i18n="run.off">Observer off</span></div>
+      <div class="tag3d" data-tag="on" hidden><i class="dot on"></i><span data-i18n="run.on">Observer on</span></div>
+      <div class="stage-msg" id="stage-msg" data-i18n="stage.loading">Loading the model…</div>
+      <div class="stage-hint" id="stage-hint" data-i18n="stage.hint" hidden>Drag to orbit · Ctrl + scroll to zoom · grid 10 cm</div>
+    </div>
+    <div class="transport tr3d rv">
+      <button class="play" type="button" data-play3d aria-pressed="false" aria-label="Play the 3D replay">
+        <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/></svg>
+      </button>
+      <output class="clock" data-clock3d>t = 0.00 s</output>
+      <div class="rail">
+        <div class="bands"><i></i></div>
+        <input class="scrub" id="scrub-3d" type="range" min="-3.5" max="30.4" step="0.01" value="12" aria-label="Time in the run, seconds" data-i18n-aria="scrub.aria">
+        <div class="ticks" aria-hidden="true">
+          <span data-t="0">0</span><span data-t="5" class="l">5 s<em data-i18n="rail.cam"> · cam on</em></span><span data-t="15">15</span><span data-t="25" class="r"><em data-i18n="rail.camoff">cam off · </em>25 s</span><span data-t="30">30</span>
+        </div>
+      </div>
+      <div class="seg mono" role="group" aria-label="Playback speed" data-i18n-aria="speed.aria">
+        <button type="button" data-rate3d="0.25" aria-pressed="false">0.25×</button>
+        <button type="button" data-rate3d="0.5" aria-pressed="false">0.5×</button>
+        <button type="button" data-rate3d="0.75" aria-pressed="false">0.75×</button>
+        <button type="button" data-rate3d="1" aria-pressed="true">1×</button>
+      </div>
+    </div>
+    <div class="dials rv">
+      <figure class="card dial" data-dial="off">
+        <svg viewBox="0 0 220 134" role="img" aria-label="Tracking error dial, observer off, plus or minus 3 degrees" data-i18n-aria="dial.off.aria"></svg>
+        <div class="nums">
+          <div class="who"><i class="dot off"></i><span data-i18n="run.off">Observer off</span></div>
+          <div><span data-i18n="dial.th">Elevation θ</span><b data-n="th">–</b></div>
+          <div><span data-i18n="dial.err">Error θ − 45°</span><b data-n="err">–</b></div>
+          <div><span data-i18n="dial.deck">Base φ</span><b data-n="deck">–</b></div>
+        </div>
+      </figure>
+      <figure class="card dial" data-dial="on">
+        <svg viewBox="0 0 220 134" role="img" aria-label="Tracking error dial, observer on, plus or minus 3 degrees" data-i18n-aria="dial.on.aria"></svg>
+        <div class="nums">
+          <div class="who"><i class="dot on"></i><span data-i18n="run.on">Observer on</span></div>
+          <div><span data-i18n="dial.th">Elevation θ</span><b data-n="th">–</b></div>
+          <div><span data-i18n="dial.err">Error θ − 45°</span><b data-n="err">–</b></div>
+          <div><span data-i18n="dial.deck">Base φ</span><b data-n="deck">–</b></div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="irr">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <h2 data-i18n="irr.title">Irregular disturbance</h2>
+        <p class="sub" data-i18n-html="irr.sub">The cam motor's speed jumps between 240 and 420 rpm every 0.6 to 2.5 s instead of running steadily at 400 rpm. <em class="hl">Both runs go through the same sequence of speeds.</em></p>
+      </div>
+    </div>
+    <iframe class="embed-frame rv" id="irr-frame" scrolling="no" title="Clips and results of the runs with the irregular disturbance" data-i18n-aria="irr.frame" loading="lazy"></iframe>
+  </div>
+</section>
+
+<section id="mass">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <h2 data-i18n="mass.title">Added mass</h2>
+        <p class="sub" data-i18n-html="mass.sub">With the steady cam disturbance, <em class="hl">a 7.7&nbsp;g coin was stuck to the launcher's end face</em>, opposite the counterweight. The controller's model constants were left unchanged.</p>
+      </div>
+    </div>
+    <iframe class="embed-frame rv" id="mass-frame" scrolling="no" title="Clips and results of the runs with the added mass" data-i18n-aria="mass.frame" loading="lazy"></iframe>
+  </div>
+</section>
+
+<section id="cmp">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <h2 data-i18n="cmp.title">Side by side</h2>
+        <p class="sub" data-i18n-html="cmp.sub">Colour is the observer (orange off, blue on). The graph has one row per picked run, all on the same vertical scale.</p>
+      </div>
+    </div>
+    <div class="cmp-pick rv">
+      <span class="pick-l" data-cmp-pick data-i18n="cmp.pick">Runs to compare, 2 to 4</span>
+      <div class="cmp-runs" role="group" aria-label="Runs to compare" data-i18n-aria="cmp.aria">
+        <button type="button" class="run-btn" data-run="off" aria-pressed="true"><i class="dot off"></i><span data-i18n="cmp.off">Steady · OFF</span></button>
+        <button type="button" class="run-btn" data-run="on" aria-pressed="true"><i class="dot on"></i><span data-i18n="cmp.on">Steady · ON</span></button>
+        <button type="button" class="run-btn" data-run="ioff" aria-pressed="false"><i class="dot ioff"></i><span data-i18n="cmp.ioff">Irregular · OFF</span></button>
+        <button type="button" class="run-btn" data-run="ion" aria-pressed="false"><i class="dot ion"></i><span data-i18n="cmp.ion">Irregular · ON</span></button>
+        <button type="button" class="run-btn" data-run="moff" aria-pressed="true"><i class="dot moff"></i><span data-i18n="cmp.moff">Added mass · OFF</span></button>
+        <button type="button" class="run-btn" data-run="mon" aria-pressed="true"><i class="dot mon"></i><span data-i18n="cmp.mon">Added mass · ON</span></button>
+      </div>
+    </div>
+
+    <div class="cmp-clips rv">
+      <figure class="cclip" data-run="off">
+        <div class="frame"><video muted playsinline preload="none" data-poster="media/base_off.jpg?v=c42f7b5d" data-src="media/base_off.mp4?v=3afd58b0" aria-label="Steady cam, observer off" data-i18n-aria="cmp.off"></video><svg class="marks" viewBox="0 0 960 836" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+        <figcaption><i class="dot off"></i><span data-i18n="cmp.off">Steady · OFF</span><b data-v="th">–</b></figcaption>
+      </figure>
+      <figure class="cclip" data-run="on">
+        <div class="frame"><video muted playsinline preload="none" data-poster="media/base_on.jpg?v=87d35534" data-src="media/base_on.mp4?v=951dfee7" aria-label="Steady cam, observer on" data-i18n-aria="cmp.on"></video><svg class="marks" viewBox="0 0 960 836" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+        <figcaption><i class="dot on"></i><span data-i18n="cmp.on">Steady · ON</span><b data-v="th">–</b></figcaption>
+      </figure>
+      <figure class="cclip" data-run="ioff">
+        <div class="frame"><video muted playsinline preload="none" data-poster="media/irr_off.jpg?v=e6322622" data-src="media/irr_off.mp4?v=12223dd3" aria-label="Irregular cam, observer off" data-i18n-aria="cmp.ioff"></video><svg class="marks" viewBox="0 0 960 836" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+        <figcaption><i class="dot ioff"></i><span data-i18n="cmp.ioff">Irregular · OFF</span><b data-v="th">–</b></figcaption>
+      </figure>
+      <figure class="cclip" data-run="ion">
+        <div class="frame"><video muted playsinline preload="none" data-poster="media/irr_on.jpg?v=d6d82ca4" data-src="media/irr_on.mp4?v=204fedbe" aria-label="Irregular cam, observer on" data-i18n-aria="cmp.ion"></video><svg class="marks" viewBox="0 0 960 836" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+        <figcaption><i class="dot ion"></i><span data-i18n="cmp.ion">Irregular · ON</span><b data-v="th">–</b></figcaption>
+      </figure>
+      <figure class="cclip" data-run="moff">
+        <div class="frame"><video muted playsinline preload="none" data-poster="media/mass_off.jpg?v=6beda0fd" data-src="media/mass_off.mp4?v=8bf03418" aria-label="Added mass, observer off" data-i18n-aria="cmp.moff"></video><svg class="marks" viewBox="0 0 960 836" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+        <figcaption><i class="dot moff"></i><span data-i18n="cmp.moff">Added mass · OFF</span><b data-v="th">–</b></figcaption>
+      </figure>
+      <figure class="cclip" data-run="mon">
+        <div class="frame"><video muted playsinline preload="none" data-poster="media/mass_on.jpg?v=ec5f28f7" data-src="media/mass_on.mp4?v=aff74cf1" aria-label="Added mass, observer on" data-i18n-aria="cmp.mon"></video><svg class="marks" viewBox="0 0 960 836" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+        <figcaption><i class="dot mon"></i><span data-i18n="cmp.mon">Added mass · ON</span><b data-v="th">–</b></figcaption>
+      </figure>
+    </div>
+
+    <div class="transport rv">
+      <button class="play" type="button" data-cplay aria-pressed="false" aria-label="Play the compared clips">
+        <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/></svg>
+      </button>
+      <output class="clock" data-cclock>t = 0.00 s</output>
+      <div class="rail">
+        <div class="bands"><i></i></div>
+        <input class="scrub" id="cmp-scrub" type="range" min="-3.5" max="30.4" step="0.01" value="12" aria-label="Time in the run, seconds" data-i18n-aria="scrub.aria">
+        <div class="ticks" aria-hidden="true">
+          <span data-t="0">0</span><span data-t="5" class="l">5 s<em data-i18n="rail.cam"> · cam on</em></span><span data-t="15">15</span><span data-t="25" class="r"><em data-i18n="rail.camoff">cam off · </em>25 s</span><span data-t="30">30</span>
+        </div>
+      </div>
+      <div class="seg mono" role="group" aria-label="Playback speed" data-i18n-aria="speed.aria">
+        <button type="button" data-crate="0.25" aria-pressed="false">0.25×</button>
+        <button type="button" data-crate="0.5" aria-pressed="false">0.5×</button>
+        <button type="button" data-crate="0.75" aria-pressed="false">0.75×</button>
+        <button type="button" data-crate="1" aria-pressed="true">1×</button>
+      </div>
+    </div>
+
+    <div class="pick rv">
+      <div class="pick-g">
+        <span class="pick-l" data-i18n="pick.logs">Logged runs</span>
+        <div class="seg" role="group" aria-label="Signals from the logged runs" data-i18n-aria="pick.logs.aria">
+          <button type="button" data-csig="err" aria-pressed="true" data-i18n="sig.err">Error</button>
+          <button type="button" data-csig="theta" aria-pressed="false" data-i18n="sig.theta">Angle θ</button>
+          <button type="button" data-csig="deck" aria-pressed="false" data-i18n="sig.deck">Base φ</button>
+          <button type="button" data-csig="dob" aria-pressed="false" data-i18n="sig.dob">DOB estimate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- one row per picked run, all on one vertical scale: overlaid, two to four dense traces could not be told apart (user) -->
+    <div class="card rv cmp-stack" style="margin-top:12px">
+      <div class="chart-head cmp-title"><div class="chart-title"><strong data-ctitle>Tracking error θ − 45°</strong><span data-cunit>deg</span></div><span class="cmp-scale" data-i18n="cmp.scale">same scale in every row</span></div>
+      <figure class="chart crow" data-chart="cmp" data-row="off" hidden>
+        <div class="chart-head">
+          <div class="legend"><span data-leg="off"><i class="dot off"></i><span data-i18n="cmp.off">Steady · OFF</span><b data-val="off">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Steady · OFF" data-i18n-aria="cmp.off"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+      <figure class="chart crow" data-chart="cmp" data-row="on" hidden>
+        <div class="chart-head">
+          <div class="legend"><span data-leg="on"><i class="dot on"></i><span data-i18n="cmp.on">Steady · ON</span><b data-val="on">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Steady · ON" data-i18n-aria="cmp.on"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+      <figure class="chart crow" data-chart="cmp" data-row="ioff" hidden>
+        <div class="chart-head">
+          <div class="legend"><span data-leg="ioff"><i class="dot ioff"></i><span data-i18n="cmp.ioff">Irregular · OFF</span><b data-val="ioff">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Irregular · OFF" data-i18n-aria="cmp.ioff"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+      <figure class="chart crow" data-chart="cmp" data-row="ion" hidden>
+        <div class="chart-head">
+          <div class="legend"><span data-leg="ion"><i class="dot ion"></i><span data-i18n="cmp.ion">Irregular · ON</span><b data-val="ion">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Irregular · ON" data-i18n-aria="cmp.ion"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+      <figure class="chart crow" data-chart="cmp" data-row="moff" hidden>
+        <div class="chart-head">
+          <div class="legend"><span data-leg="moff"><i class="dot moff"></i><span data-i18n="cmp.moff">Added mass · OFF</span><b data-val="moff">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Added mass · OFF" data-i18n-aria="cmp.moff"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+      <figure class="chart crow" data-chart="cmp" data-row="mon" hidden>
+        <div class="chart-head">
+          <div class="legend"><span data-leg="mon"><i class="dot mon"></i><span data-i18n="cmp.mon">Added mass · ON</span><b data-val="mon">–</b></span></div>
+        </div>
+        <div class="plot"><svg role="img" aria-label="Added mass · ON" data-i18n-aria="cmp.mon"></svg><div class="cx" hidden></div><div class="ph" hidden></div><div class="cx-lab" hidden></div></div>
+      </figure>
+    </div>
+    <div class="cmp-foot tools rv">
+      <div class="tip-host">
+          <button class="btn" type="button" data-gzoom="C" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.3 10.3L14 14M4.9 6.8h3.8M6.8 4.9v3.8"/></svg><span data-i18n="zoom.btn">Zoom</span></button>
+          <div class="tip up" role="status" hidden><span class="for-mouse" data-i18n="gzoom.tip">Drag across a graph to zoom into that stretch. Double-click to go back.</span><span class="for-touch" data-i18n="zoom.tip.touch">Press Zoom again to go back.</span></div>
+        </div>
+      <div class="seg" role="group" aria-label="Time window" data-i18n-aria="view.aria">
+        <button type="button" data-cview="full" aria-pressed="true" data-i18n="view.full">Full run</button>
+        <button type="button" data-cview="dist" aria-pressed="false" data-i18n="view.dist">Cam on, 5–25 s</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="metrics">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <h2 data-i18n="metrics.title">The numbers</h2>
+        <p class="sub" id="metrics-key" hidden></p>
+      </div>
+    </div>
+    <div class="tbl-wrap rv">
+      <table>
+        <thead id="metrics-head"></thead>
+        <tbody id="metrics-body"></tbody>
+      </table>
+    </div>
+    <p class="tnote rv" data-i18n-html="metrics.note">Tracking RMSE and largest error over 7–25 s, from 2 s after the cam starts until it stops, as in the controller's own test summary. Before the cam: 3–5 s; after it: 27–30 s, from 2 s after it stops. Mean current: the measured current over 7–25 s.</p>
+  </div>
+</section>
+
+<section id="rig">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <h2 data-i18n="rig.title">The rig</h2>
+      </div>
+    </div>
+    <div class="rig rv">
+      <figure class="photo">
+        <img src="media/rig.jpg?v=a6b58a60" loading="lazy" alt="The test rig: white printed frame, pivoting base, cam disc under the base, launcher box on top" data-i18n-alt="rig.alt" width="960" height="800">
+        <span class="pin" style="left:73%;top:25%">1</span>
+        <span class="pin" style="left:61%;top:35%">2</span>
+        <span class="pin" style="left:36%;top:54%">3</span>
+        <span class="pin" style="left:16%;top:55%">4</span>
+        <span class="pin" style="left:57%;top:70%">5</span>
+        <span class="pin" style="left:30%;top:93%">6</span>
+      </figure>
+      <div>
+        <ol class="parts">
+          <li><span data-i18n-html="part.1"><b>Launcher</b>: a 3D-printed box with an MPU6050 on it, which measures the elevation θ against the ground; a counterweight sits on the other side of the axis</span></li>
+          <li><span data-i18n-html="part.2"><b>Elevation axis</b>: BLDC motor with a FOC driver, driving the launcher directly; AMT103-V encoder</span></li>
+          <li><span data-i18n-html="part.3"><b>Base</b>: carries the elevation axis and pivots on the hinge pin</span></li>
+          <li><span data-i18n-html="part.4"><b>Hinge pin</b></span></li>
+          <li><span data-i18n-html="part.5"><b>Cam disc</b>: turned by its own motor through a 7:1 gear; it lifts and drops the base by about 8–9°</span></li>
+          <li><span data-i18n-html="part.6"><b>Frame</b></span></li>
+        </ol>
+        <p class="tnote" data-i18n-html="rig.ctrl">Controller: ESP32-S3, control loop 1 kHz, logged every 10 ms. State feedback on the q-axis current; with the DOB on, a first-order observer (L = 25 rad/s) adds its estimate of the disturbance torque.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer></footer>
+
+<div class="dock" id="dock" hidden>
+  <div class="wrap">
+    <button class="play" type="button" data-play aria-pressed="false" aria-label="Play both clips">
+      <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+      <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/></svg>
+    </button>
+    <output class="clock" data-clock>t = 0.00 s</output>
+    <div class="rail">
+      <div class="bands"><i></i></div>
+      <input class="scrub" id="scrub-dock" type="range" min="-3.5" max="30.4" step="0.01" value="12" aria-label="Time in the run, seconds" data-i18n-aria="scrub.aria">
+    </div>
+    <div class="err"><span><i class="dot off"></i><span data-i18n="chip.tilt">error</span><b id="d-off">–</b></span><span><i class="dot on"></i><span data-i18n="chip.tilt">error</span><b id="d-on">–</b></span></div>
+  </div>
+</div>
+
+<script>/* blocks rise into place once 12 % of them is on screen (this runs before the scripts below load, so the first
+   screen shows at once); then they drop the class, so nothing in them is laid out
+   against a moved box (the zoom, the tooltips, the 3D view) */
+(function () {
+  if (!document.documentElement.classList.contains('rv-on')) return;
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var el = e.target;
+      io.unobserve(el); el.classList.add('in');
+      setTimeout(function () { el.classList.remove('rv'); el.classList.remove('in'); }, 800);
+    });
+  }, { threshold: 0.12 });
+  Array.prototype.forEach.call(document.querySelectorAll('.rv'), function (el) { io.observe(el); });
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="data.js?v=645314f8"></script>
+<script src="data_irr.js?v=cc852934"></script>
+<script src="data_mass.js?v=6bc515a9"></script>
+<script src="model.js?v=abd2a2c2"></script>
+<script src="track.js?v=e8fa3a3a"></script>
+<script src="track_irr.js?v=16840e02"></script>
+<script src="track_mass.js?v=2bb0b3b7"></script>
+<script src="i18n.js?v=caaa349f"></script>
+<script>
+(function () {
+  'use strict';
+  // Which experiment: the steady-cam runs (T1/T2), or, in their sections' frames, the irregular-cam runs (T3/T4, ?exp=irr)
+  // and the added-mass runs (T5/T6, ?exp=mass).
+  var EMBED = /[?&]embed=1(&|$)/.test(location.search) && window.parent !== window;     // shown inside the page's own frame
+  var SETS = {
+    base: { R: window.ISP_RUNS, TR: window.ISP_TRACK },
+    irr: { R: window.ISP_RUNS_IRR, TR: window.ISP_TRACK_IRR },
+    mass: { R: window.ISP_RUNS_MASS, TR: window.ISP_TRACK_MASS }
+  };
+  // The other runs are shown only in their sections' frames; a direct ?exp= address gives the normal page.
+  var EXPM = /[?&]exp=(irr|mass)(&|$)/.exec(location.search);
+  var EXP = EMBED && EXPM && SETS[EXPM[1]].R ? EXPM[1] : 'base';
+  if (!EMBED && /[?&](exp|embed)=/.test(location.search) && window.history && history.replaceState) {
+    var keep = location.search.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^(exp|embed)=/.test(x); });
+    try { history.replaceState(null, '', location.pathname + (keep.length ? '?' + keep.join('&') : '') + location.hash); } catch (err) {}
+  }
+  var R = SETS[EXP].R;
+  if (!R) return;
+  var TR = SETS[EXP].TR || null;                   // per-frame tracking of the two clips
+  if (EMBED) document.documentElement.classList.add('embed');
+  if (EXP !== 'base') {                            // normally done already by the small script after the clips; setting src again would reload
+    ['off', 'on'].forEach(function (k) {
+      var v = document.querySelector('#v-' + k), c = window.ISP_CLIPS[EXP][k];
+      if (v.getAttribute('src') !== c[0]) { v.setAttribute('poster', c[1]); v.setAttribute('src', c[0]); }
+    });
+  }
+
+  /* ---------- language ---------- */
+  // English static text is read from the DOM; i18n.js supplies Korean and the strings built in script.
+  var I18N = window.ISP_I18N || { en: {}, ko: {} }, EN_DOM = {}, LANG = 'en';
+  (function () {
+    var h = (location.hash || '').slice(1), saved = null, want;
+    try { saved = localStorage.getItem('isp-lang'); } catch (err) {}
+    want = h === 'ko' || h === 'en' ? h : (window.ISP_LANG || saved || 'en');      // link, then page default, then last choice
+    LANG = I18N[want] ? want : 'en';
+  })();
+  function t(key, vars) {
+    var s = LANG !== 'en' && I18N[LANG] && I18N[LANG][key] != null ? I18N[LANG][key] : (I18N.en[key] != null ? I18N.en[key] : EN_DOM[key]);
+    if (s == null) s = key;
+    return vars ? s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : m; }) : s;
+  }
+
+  var N = R.off.th.length, DT = R.dt, REF = R.ref, T_DIST = R.distStart, T_DEND = R.distEnd, T_END = N * DT;      // the cam runs T_DIST..T_DEND
+  var LEAD = R.clipLead, T_MIN = -LEAD, T_MAX = R.clipDur - LEAD;
+  var MINUS = '−';
+  var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var compact = window.matchMedia ? window.matchMedia('(max-width:900px)') : null;      // phones and narrow tablets
+
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function idx(t) { return clamp(Math.round(t / DT) - 1, 0, N - 1); }
+  function num(v, dp) { var s = Math.abs(v).toFixed(dp); return (v < 0 && +s !== 0 ? MINUS : '') + s; }
+  function signed(v, dp) { var s = Math.abs(v).toFixed(dp); return (+s === 0 ? '' : v < 0 ? MINUS : '+') + s; }
+
+  /* ---------- derived channels ---------- */
+  // The same for both experiments (the comparison at the end of the page draws runs of both); both are logged on one grid.
+  function derive(RR, TT) {
+    if (!RR || RR.derived) return;
+    RR.derived = true;
+    ['off', 'on'].forEach(function (k) {
+      var r = RR[k];
+      r.err = r.th.map(function (v) { return v - REF; });
+      // The base angle is shown from the frame's horizontal, the reference line drawn on the clips through the hinge pin
+      // (user, 2026-11-27): the logged angle (from the log's start) plus the base's angle above that line at the start,
+      // measured in the clip (track*.js info.deck0). Without tracking it falls back to the middle of the stroke.
+      // r.deck, from the lowest level, drives the 3D model.
+      var sw = stats(r.base, T_DIST + 0.5, T_DEND), d0 = TT && TT[k] && TT[k].info && TT[k].info.deck0 != null ? TT[k].info.deck0 : null;
+      r.deckc = r.base.map(function (v) { return v - (sw.min + sw.max) / 2; });
+      r.deckh = d0 == null ? r.deckc : r.base.map(function (v) { return v + d0; });
+    });
+  }
+  derive(R, TR);
+
+  /* ---------- metrics ---------- */
+  function stats(d, t0, t1) {
+    var a = idx(t0), b = idx(t1), s = 0, s2 = 0, mn = Infinity, mx = -Infinity, n = 0, i, v;
+    for (i = a; i <= b; i++) { v = d[i]; s += v; s2 += v * v; if (v < mn) mn = v; if (v > mx) mx = v; n++; }
+    return { mean: s / n, rms: Math.sqrt(s2 / n), min: mn, max: mx, p2p: mx - mn, maxabs: Math.max(Math.abs(mn), Math.abs(mx)) };
+  }
+  // The windows of the controller's own TEST SUMMARY: the error from 2 s after the cam starts until it stops (7-24.99 s),
+  // the rest before the cam (3-4.99 s) and from 2 s after it stops (27-30 s); the current is the mean measured q-axis current
+  // over 7-24.99 s. All four reproduce the summary's numbers (attitude_system.ino, testWindow).
+  function metricsOf(RR) {
+    var out = {};
+    ['off', 'on'].forEach(function (k) {
+      var r = RR[k], e = stats(r.err, 7, T_DEND - DT);
+      out[k] = { rms: e.rms, max: e.maxabs, pre: stats(r.err, 3, T_DIST - DT).rms, post: stats(r.err, T_DEND + 2, T_END).rms, iq: stats(r.iq, 7, T_DEND - DT).mean };
+    });
+    return out;
+  }
+  var M = metricsOf(R);
+  // The table holds the three experiments one under the other (on the page itself, not in its frames).
+  var TSETS = [{ name: 'tbl.' + EXP, R: R, M: M }];
+  if (!EMBED) {
+    ['irr', 'mass'].forEach(function (x) {
+      if (!SETS[x].R) return;
+      derive(SETS[x].R, SETS[x].TR);
+      TSETS.push({ name: 'tbl.' + x, R: SETS[x].R, M: metricsOf(SETS[x].R), id: x });
+    });
+  }
+  TSETS[0].id = EXP;
+
+  function pct(a, b) { if (a == null || b == null || !a) return '–'; var p = (b - a) / a * 100; return signed(p, 0) + '%'; }
+  function cell(v, row) { return v == null || isNaN(v) ? '–' : num(v, row.dp); }      // the unit is in the row's name
+  function unitName(name, u) { return /\)$/.test(name) ? name.replace(/\)$/, ', ' + u + ')') : name + ' (' + u + ')'; }
+  // the rows: the error while the cam runs first, then the quiet stretches around it and the current
+  var ROWS = [
+    { id: 'rms', dp: 3, u: '°' }, { id: 'max', dp: 2, u: '°' }, { id: 'pre', dp: 3, u: '°' }, { id: 'post', dp: 3, u: '°' }, { id: 'iq', dp: 2, u: 'A' }
+  ];
+  // On a phone the column heads are OFF / ON: "DOB_OFF" did not fit and broke in two.
+  var shortHeads = window.matchMedia ? window.matchMedia('(max-width:640px)') : null;
+  function renderMetrics() {                       // everything here is text, so it is rebuilt when the language changes
+    var body = $('#metrics-body'), head = $('#metrics-head'), short = !!(shortHeads && shortHeads.matches), cols = 4;
+    function el(tag, txt, cls, span) { var c = document.createElement(tag); if (cls) c.className = cls; if (span) c.colSpan = span; if (txt != null) c.textContent = txt; return c; }
+    // one set of columns, DOB_OFF / DOB_ON / change; the three experiments one under the other, each under its own name
+    // (three sets side by side made ten columns, too wide for a phone)
+    head.textContent = '';
+    var h = el('tr'), first = el('th', t('tbl.metric'));
+    first.scope = 'col'; h.appendChild(first);
+    [short ? 'OFF' : 'DOB_OFF', short ? 'ON' : 'DOB_ON', t('tbl.change')].forEach(function (txt) { var c = el('th', txt, 'n'); c.scope = 'col'; h.appendChild(c); });
+    head.appendChild(h);
+    body.textContent = '';
+    TSETS.forEach(function (S) {
+      var g = el('tr', null, 'grp'), gh = el('th', t(S.name));
+      gh.colSpan = cols; gh.scope = 'colgroup'; g.appendChild(gh); body.appendChild(g);
+      ROWS.forEach(function (row) {
+        var tr = el('tr'), th = el('th');
+        th.scope = 'row'; th.textContent = unitName(t('m.' + row.id + '.n'), row.u); tr.appendChild(th);
+        var a = S.M.off[row.id], b = S.M.on[row.id];
+        [cell(a, row), cell(b, row), pct(a, b)].forEach(function (txt) { tr.appendChild(el('td', txt, 'n')); });
+        body.appendChild(tr);
+      });
+    });
+    // the result in one sentence, from the same numbers (logs): the tracking error while the cam runs, in each experiment
+    var keyEl = $('#metrics-key'), by = {};
+    TSETS.forEach(function (S) { by[S.id] = S.M; });
+    keyEl.hidden = !(TSETS.length === 3 && TSETS.every(function (S) { return S.M.on.rms < S.M.off.rms; }));
+    if (!keyEl.hidden) {
+      var v = {};
+      [['base', 'a', 'b', 'c'], ['irr', 'd', 'e', 'f'], ['mass', 'g', 'h', 'i']].forEach(function (p) {
+        var m = by[p[0]]; v[p[1]] = num(m.off.rms, 2) + '°'; v[p[2]] = num(m.on.rms, 2) + '°'; v[p[3]] = pct(m.off.rms, m.on.rms);
+      });
+      keyEl.innerHTML = '<em class="hl r">' + t('metrics.key', v) + '</em>';
+    }
+    if (!renderMetrics.watching && shortHeads) {    // turning a phone or resizing across the width rebuilds the heads
+      renderMetrics.watching = true;
+      var reheads = function () { renderMetrics(); };
+      if (shortHeads.addEventListener) shortHeads.addEventListener('change', reheads); else if (shortHeads.addListener) shortHeads.addListener(reheads);
+    }
+    TSETS.forEach(function (S) {                    // the three numbers in the header
+      var f = $('#k-' + S.id), d = $('#k-' + S.id + '-d');
+      if (f) f.textContent = pct(S.M.off.rms, S.M.on.rms);
+      if (d) d.textContent = num(S.M.off.rms, 2) + '° → ' + num(S.M.on.rms, 2) + '°';
+    });
+  }
+
+  /* ---------- shared state ---------- */
+  var S = { t: 12.0, hover: null, hoverChart: null, playing: false, rate: 1 };
+  // Each group of charts keeps its own time window and zoom: the chart under the clips, and the logged signals.
+  var VS_MAIN = { view: [0, T_END] }, VS_SIG = { view: [0, T_END] };
+  var VIEWS = { full: [0, T_END], dist: [T_DIST, T_DEND] };
+
+  var CH = {                                       // titles and units are 'ch.<name>.t' / 'ch.<name>.u' in the dictionary
+    theta: { key: 'th', runs: ['off', 'on'], dp: 2, include: [REF], ref: REF },
+    err: { key: 'err', runs: ['off', 'on'], dp: 2, signed: true, include: [0], zero: true },
+    deck: { key: 'deckh', runs: ['off', 'on'], dp: 2, signed: true, include: [0], zero: true },
+    iq: { key: 'iq', runs: ['off', 'on'], dp: 2, include: [0] },
+    rpm: { key: 'rpm', runs: ['off', 'on'], dp: 0, include: [0] },
+    dob: { key: 'dob', runs: ['on'], dp: 1, signed: true, include: [0], zero: true, xLabels: true }      // last in the stack, so it carries the time axis
+  };
+
+  function niceTicks(a, b, target) {
+    var raw = (b - a) / Math.max(1, target), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    var step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 3.5 ? 2.5 : f < 7.5 ? 5 : 10) * p, out = [], v;
+    for (v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(8));
+    return { step: step, ticks: out };
+  }
+  function tickText(v, step) { var dp = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3; if (step === 2.5) dp = 1; return num(v, dp); }
+
+  var charts = [], chartSeq = 0, mainChart = null;
+  // ctx: the clock the chart follows (st), where a run's channels are (data), which runs to draw (runs, default the channel's own),
+  // and what a press on the chart does (seek, cursors). The charts of the top runs share MAINCTX; the comparison has its own.
+  var MAINCTX = { st: S, vs: VS_MAIN, data: function (k) { return R[k]; }, seek: function (v) { seek(v); }, cursors: function () { cursors(); },
+    zoomed: function () { return VS_MAIN.zoomed; }, zoomTo: function (r) { gzMain.to(r); }, unzoom: function () { gzMain.off(); } };
+  var SIGCTX = { st: S, vs: VS_SIG, data: MAINCTX.data, seek: MAINCTX.seek, cursors: MAINCTX.cursors,
+    zoomed: function () { return VS_SIG.zoomed; }, zoomTo: function (r) { gzSig.to(r); }, unzoom: function () { gzSig.off(); } };
+  // Zoom on the charts. The button jumps to the part that matters: 3 s around the largest error while the cam runs.
+  // With a mouse, a drag across a zoomed chart zooms into that stretch, and a double-click goes back.
+  function bigWindow(series) {
+    var a = idx(T_DIST + 0.5), b = idx(T_DEND), best = -1, bi = a, i, v, h = 1.5;
+    series.forEach(function (d) { for (i = a; i <= b; i++) { v = d[i]; if (v != null && Math.abs(v) > best) { best = Math.abs(v); bi = i; } } });
+    var x0 = clamp((bi + 1) * DT - h, T_DIST, T_DEND - 2 * h);
+    return [x0, x0 + 2 * h];
+  }
+  function ChartZoom(st, buttons, where, redraw) {          // st: a group's view state (or the comparison's clock); st.base is the window picked with the buttons
+    var self = {};
+    st.zoomed = false; st.base = st.view;
+    function mark() { buttons.forEach(function (b) { b.setAttribute('aria-pressed', st.zoomed ? 'true' : 'false'); }); }
+    self.to = function (r) { if (!st.zoomed) st.base = st.view; st.zoomed = true; st.view = r; mark(); redraw(); };
+    self.off = function () { if (!st.zoomed) return; st.zoomed = false; st.view = st.base; mark(); redraw(); };
+    self.pick = function (v) { st.zoomed = false; st.base = st.view = v; mark(); };      // a time-window button
+    buttons.forEach(function (b) {
+      var tip = b.parentNode.querySelector('.tip'), timer = 0;
+      b.addEventListener('click', function () {
+        clearTimeout(timer);
+        if (st.zoomed) { self.off(); if (tip) tip.hidden = true; return; }
+        self.to(where());
+        if (!tip) return;
+        tip.style.left = ''; tip.style.right = ''; tip.hidden = false;
+        if (tip.getBoundingClientRect().left < 8) { tip.style.left = '0'; tip.style.right = 'auto'; }
+        timer = setTimeout(function () { tip.hidden = true; }, 2000);
+      });
+    });
+    return self;
+  }
+  document.addEventListener('pointerdown', function (e) {      // a chart's hint goes at the next touch or click elsewhere
+    $$('[data-gzoom]').forEach(function (b) {
+      var tip = b.parentNode.querySelector('.tip');
+      if (tip && !tip.hidden && !(e.target.closest && e.target.closest('[data-gzoom]') === b)) tip.hidden = true;
+    });
+  }, true);
+  function Chart(host, ctx) {
+    ctx = ctx || MAINCTX;
+    var id = host.getAttribute('data-chart'), picks = id === 'main' || id === 'cmp', cfg = null, uid = 'cp' + (++chartSeq), st = ctx.st, vs = ctx.vs || ctx.st, runs = [];
+    var plot = $('.plot', host), svg = $('svg', plot), ph = $('.ph', plot), cx = $('.cx', plot), lab = $('.cx-lab', plot);
+    var valEls = {}, dots = {}, legEls = {}, titleEl = $('[data-title]', host), unitEl = $('[data-unit]', host);
+    $$('[data-val]', host).forEach(function (el) { valEls[el.getAttribute('data-val')] = el; });
+    // A press on a run's name in the legend hides its line, a second press brings it back (user, 2026-11-27), so one run can be
+    // read alone; the vertical scale follows the lines shown. Each chart keeps its own choice.
+    var hiddenRuns = {}, legItems = [];
+    function shownRuns() { return runs.filter(function (k) { return !hiddenRuns[k]; }); }
+    $$('.legend > span', host).forEach(function (item) {
+      var v = $('[data-val]', item);
+      if (!v || ctx.noToggle) return;                 // the target line's key is not a run; a comparison row has one run only
+      var k = v.getAttribute('data-val');
+      item.classList.add('lt'); item.setAttribute('role', 'button'); item.setAttribute('tabindex', '0'); item.setAttribute('aria-pressed', 'true');
+      legItems.push(item);
+      function flip() {
+        hiddenRuns[k] = !hiddenRuns[k];
+        item.setAttribute('aria-pressed', hiddenRuns[k] ? 'false' : 'true');
+        self.render(); self.cursor();
+      }
+      item.addEventListener('click', flip);
+      item.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    });
+    function legTitles() { legItems.forEach(function (item) { item.title = t('leg.toggle'); }); }
+    $$('[data-leg]', host).forEach(function (el) { legEls[el.getAttribute('data-leg')] = el; });
+    var mg = { l: 44, r: 12, t: 12, b: 8 };
+    var W = 0, H = 0, x0 = 0, x1 = 1, y0 = 0, y1 = 1, dragging = false, self = {}, cur = null;
+    function setSignal(name) {
+      var base = CH[name], key;
+      cfg = {}; cur = name;
+      for (key in base) cfg[key] = base[key];
+      runs = ctx.runs ? ctx.runs(cfg) : cfg.runs;
+      if (picks) {                                    // the charts under the clips show whichever signal is picked
+        cfg.xLabels = ctx.xLabels ? ctx.xLabels() : true;
+        if (titleEl) titleEl.textContent = t('ch.' + name + '.t'); if (unitEl) unitEl.textContent = t('ch.' + name + '.u');
+        // a comparison row keeps its run's name even when the run lacks the channel (the row then thins to the name and a note)
+        Object.keys(legEls).forEach(function (k) { legEls[k].hidden = k === 'ref' ? cfg.ref == null : !ctx.noToggle && runs.indexOf(k) < 0; });
+        if (ctx.noToggle) {
+          host.classList.toggle('empty', !runs.length);
+          host.classList.toggle('xl', !!cfg.xLabels);  // the time labels' 16 px on top: every row keeps the same height per degree
+        }
+        var runName = ctx.noToggle ? $('[data-leg] [data-i18n]', host) : null;
+        svg.setAttribute('aria-label', (runName ? runName.textContent + ', ' : '') + t('ch.' + name + '.t'));
+      }
+      mg.b = cfg.xLabels ? 24 : 8;
+    }
+    setSignal(picks ? 'err' : id);
+    self.setSignal = function (name) { setSignal(name); self.render(); self.cursor(); };
+    self.relabel = function () { if (picks) setSignal(cur); legTitles(); self.render(); self.cursor(); };       // after a language change, or other runs picked
+    self.ctx = ctx;
+    function X(t) { return mg.l + (t - x0) / (x1 - x0) * (W - mg.l - mg.r); }
+    function Y(v) { return H - mg.b - (v - y0) / (y1 - y0) * (H - mg.t - mg.b); }
+    function Tinv(px) { return x0 + (px - mg.l) / (W - mg.l - mg.r) * (x1 - x0); }
+    function f1(v) { return v.toFixed(1); }
+
+    self.render = function () {
+      W = plot.clientWidth; H = plot.clientHeight;
+      if (!W || !H) return;
+      x0 = vs.view[0]; x1 = vs.view[1];
+      var offScale = cfg.robust && x0 < 2 && x1 > T_DIST;
+      var a = idx(offScale ? 2 : x0), b = idx(x1), lo = Infinity, hi = -Infinity, i, s = '';
+      shownRuns().forEach(function (k) { var d = ctx.data(k)[cfg.key], v; for (i = a; i <= b; i++) { v = d[i]; if (v == null) continue; if (v < lo) lo = v; if (v > hi) hi = v; } });
+      (cfg.include || []).forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; });
+      var shared = ctx.range ? ctx.range(cfg) : null;      // rows of the comparison: one scale for all of them
+      if (shared) { lo = shared[0]; hi = shared[1]; }
+      if (lo === Infinity) { lo = 0; hi = 1; }
+      var pad = (hi - lo) * 0.09 || 1; y0 = lo - pad; y1 = hi + pad;
+      var yt = niceTicks(y0, y1, H > 210 ? 5 : 3), xt = niceTicks(x0, x1, clamp(Math.floor((W - mg.l - mg.r) / 84), 3, 10));
+      var top = mg.t, bot = H - mg.b, left = mg.l, right = W - mg.r;
+
+      if (x1 > T_DIST && x0 < T_DEND) {           // the stretch where the cam runs
+        var bx = X(Math.max(T_DIST, x0)), bw = X(Math.min(T_DEND, x1)) - bx;
+        s += '<rect class="band" x="' + f1(bx) + '" y="' + top + '" width="' + f1(bw) + '" height="' + (bot - top) + '"/>';
+      }
+      yt.ticks.forEach(function (v) {
+        var y = f1(Y(v));
+        s += '<line class="grid" x1="' + left + '" x2="' + right + '" y1="' + y + '" y2="' + y + '"/>' +
+          '<text class="tick" x="' + (left - 8) + '" y="' + f1(Y(v) + 3.5) + '" text-anchor="end">' + tickText(v, yt.step) + '</text>';
+      });
+      xt.ticks.forEach(function (v, n) {
+        var x = f1(X(v));
+        s += '<line class="grid" x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + bot + '"/>';
+        if (cfg.xLabels) s += '<text class="tick" x="' + x + '" y="' + (H - 6) + '" text-anchor="middle">' + tickText(v, xt.step) + (n === xt.ticks.length - 1 ? ' s' : '') + '</text>';
+      });
+      if (cfg.zero && y0 < 0 && y1 > 0) s += '<line class="base" x1="' + left + '" x2="' + right + '" y1="' + f1(Y(0)) + '" y2="' + f1(Y(0)) + '"/>';
+      if (cfg.ref != null) s += '<line class="ref" x1="' + left + '" x2="' + right + '" y1="' + f1(Y(cfg.ref)) + '" y2="' + f1(Y(cfg.ref)) + '"/>';
+      s += '<clipPath id="' + uid + '"><rect x="' + left + '" y="' + top + '" width="' + (right - left) + '" height="' + (bot - top) + '"/></clipPath><g clip-path="url(#' + uid + ')">';
+      shownRuns().forEach(function (k) {
+        var d = ctx.data(k)[cfg.key], p = '', pen = false, i0 = Math.max(0, idx(x0) - 1), i1 = Math.min(N - 1, idx(x1) + 1);
+        for (i = i0; i <= i1; i++) {
+          if (d[i] == null) { pen = false; continue; }        // gap: the plate was not locked in the video here
+          p += (pen ? 'L' : 'M') + f1(X((i + 1) * DT)) + ' ' + f1(Y(d[i]));
+          pen = true;
+        }
+        s += '<path class="ln ' + k + '" d="' + p + '"/>';
+      });
+      s += '</g>';
+      if (!runs.length && ctx.empty) s += '<text class="note" x="' + f1((left + right) / 2) + '" y="' + f1((top + bot) / 2) + '" text-anchor="middle">' + t(ctx.empty) + '</text>';      // e.g. d̂ with no observer-on run picked
+      shownRuns().forEach(function (k) { s += '<circle class="pt ' + k + '" data-pt="' + k + '" r="4.5"/>'; });
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.innerHTML = s;
+      dots = {};
+      shownRuns().forEach(function (k) { dots[k] = $('[data-pt="' + k + '"]', svg); });
+      ph.style.top = cx.style.top = top + 'px';
+      ph.style.height = cx.style.height = (bot - top) + 'px';
+    };
+
+    self.cursor = function () {
+      if (!W) return;
+      var tc = st.hover != null ? st.hover : st.t, i = idx(tc), show = tc >= x0 - 1e-6 && tc <= x1 + 1e-6 && tc >= DT / 2 && tc <= T_END;
+      Object.keys(valEls).forEach(function (k) { if (runs.indexOf(k) < 0) valEls[k].textContent = '–'; });      // a run without this channel
+      var before = tc < DT / 2;                      // before the log starts (the clips begin 3.5 s earlier): no value yet
+      runs.forEach(function (k) {
+        var v = before ? null : ctx.data(k)[cfg.key][i], dot = dots[k];
+        if (v == null) { if (valEls[k]) valEls[k].textContent = '–'; if (dot) dot.style.display = 'none'; return; }
+        if (valEls[k]) valEls[k].textContent = cfg.signed ? signed(v, cfg.dp) : num(v, cfg.dp);
+        if (dot) {
+          var yy = Y(v), ok = show && yy >= mg.t - 1 && yy <= H - mg.b + 1;
+          dot.style.display = ok ? '' : 'none';
+          if (ok) { dot.setAttribute('cx', f1(X((i + 1) * DT))); dot.setAttribute('cy', f1(yy)); }
+        }
+      });
+      var pin = st.t >= x0 && st.t <= x1;
+      ph.hidden = !pin;
+      if (pin) ph.style.transform = 'translateX(' + f1(X(st.t)) + 'px)';
+      var hin = st.hover != null && st.hover >= x0 && st.hover <= x1;
+      cx.hidden = !hin;
+      if (hin) cx.style.transform = 'translateX(' + f1(X(st.hover)) + 'px)';
+      var showLab = hin && st.hoverChart === self;
+      lab.hidden = !showLab;
+      if (showLab) { lab.textContent = 't = ' + st.hover.toFixed(2) + ' s'; lab.style.left = f1(clamp(X(st.hover), mg.l + 40, W - mg.r - 40)) + 'px'; }
+    };
+
+    function timeAt(e) { var r = plot.getBoundingClientRect(); return clamp(Tinv(e.clientX - r.left), Math.max(x0, 0), Math.min(x1, T_END)); }
+    var zsel = document.createElement('div'), pick = null;
+    zsel.className = 'zsel'; zsel.hidden = true; plot.appendChild(zsel);
+    plot.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      try { plot.setPointerCapture(e.pointerId); } catch (err) {}
+      if (e.pointerType === 'mouse' && ctx.zoomed && ctx.zoomed()) { pick = { a: timeAt(e), x: e.clientX, moved: false }; return; }      // zoomed: a drag picks a stretch
+      dragging = true;
+      ctx.seek(timeAt(e));
+    });
+    plot.addEventListener('pointermove', function (e) {
+      var t = timeAt(e);
+      if (pick) {
+        if (pick.moved || Math.abs(e.clientX - pick.x) > 5) {
+          pick.moved = true;
+          var l = X(Math.min(pick.a, t)), r = X(Math.max(pick.a, t));
+          zsel.hidden = false; zsel.style.left = f1(l) + 'px'; zsel.style.width = f1(r - l) + 'px'; zsel.style.top = mg.t + 'px'; zsel.style.height = (H - mg.t - mg.b) + 'px';
+        }
+      } else if (dragging) ctx.seek(t);
+      st.hover = t; st.hoverChart = self; ctx.cursors();
+    });
+    function end(e) {
+      dragging = false;
+      if (!pick) return;
+      var t = timeAt(e), p = pick;
+      pick = null; zsel.hidden = true;
+      if (e.type !== 'pointerup') return;
+      if (p.moved && Math.abs(t - p.a) > 0.15) ctx.zoomTo([Math.min(p.a, t), Math.max(p.a, t)]);
+      else if (!p.moved) ctx.seek(t);
+    }
+    plot.addEventListener('pointerup', end);
+    plot.addEventListener('pointercancel', end);
+    plot.addEventListener('dblclick', function () { if (ctx.zoomed && ctx.zoomed() && ctx.unzoom) ctx.unzoom(); });
+    plot.addEventListener('pointerleave', function () { if (!dragging) { st.hover = null; st.hoverChart = null; ctx.cursors(); } });
+
+    if (window.ResizeObserver) new ResizeObserver(function () { self.render(); self.cursor(); }).observe(plot);
+    return self;
+  }
+
+  /* ---------- transport ---------- */
+  var vOff = $('#v-off'), vOn = $('#v-on'), vids = [vOff, vOn], vidReady = false, vidFailed = false;
+  var clocks = $$('[data-clock]'), scrubs = [$('#scrub'), $('#scrub-dock')], playBtns = $$('[data-play]');
+  var read = { off: { tilt: $('#r-off-tilt'), deck: $('#r-off-deck'), d: $('#d-off') }, on: { tilt: $('#r-on-tilt'), deck: $('#r-on-deck'), d: $('#d-on') } };
+
+  function cursors() { charts.forEach(function (c) { c.cursor(); }); }
+  function paint() {
+    cursors();
+    var txt = 't = ' + num(S.t, 2) + ' s', i = idx(S.t);
+    clocks.forEach(function (c) { c.textContent = txt; });
+    scrubs.forEach(function (s) { if (document.activeElement !== s || S.playing) s.value = S.t.toFixed(2); });
+    drawMarks();
+  }
+  function moveClip(v, t) {
+    var ct = clamp(t + LEAD, 0, R.clipDur - 0.05);
+    // A seek to where the clip already is still throws away what a phone has buffered, and playback then hangs after
+    // pause -> play. So a clip is moved only when it is more than half a frame away.
+    if (Math.abs(v.currentTime - ct) > 0.017) { try { v.currentTime = ct; } catch (err) {} }
+  }
+  function setVideoTime(t) {
+    if (!vidReady) return;
+    vids.forEach(function (v) { moveClip(v, t); });
+  }
+  function seek(t) { S.t = clamp(t, T_MIN, T_MAX); setVideoTime(S.t); paint(); }
+  function setPlaying(on) {
+    S.playing = on;
+    playBtns.forEach(function (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', t(on ? 'play.pause' : 'play.play')); });
+  }
+  // One set of clips plays at a time: the top pair, the pair in the added-disturbance frame, or the comparison.
+  // Starting one stops the others, so a phone is not decoding six videos at once.
+  function others(from) {
+    if (EMBED) { try { window.parent.postMessage({ isp: 'playing' }, location.origin); } catch (err) {} return; }
+    if (from !== 'main' && S.playing) pause();
+    if (from !== 'cmp' && cmp && cmp.playing()) cmp.pause();
+    pauseFrames(null);
+  }
+  function pauseFrames(except) {                 // the clips in the framed sections, all but the one that just started
+    ['irr-frame', 'mass-frame'].forEach(function (id) {
+      var df = document.getElementById(id);
+      if (df && df.contentWindow && df.contentWindow !== except) { try { df.contentWindow.postMessage({ isp: 'pause' }, location.origin); } catch (err) {} }
+    });
+  }
+  function play() {
+    if (S.t >= T_MAX - 0.1) S.t = T_MIN;
+    others('main');
+    setPlaying(true);
+    $$('.frame.need-tap').forEach(function (f) { f.classList.remove('need-tap'); });
+    if (vidFailed) {                                    // a press retries a load that failed
+      vidFailed = false; vidReady = false;
+      vids.forEach(function (v) { try { v.load(); } catch (err) {} });
+    }
+    setVideoTime(S.t);
+    // Ask for playback even before anything has loaded: phones load a video only once it is asked to play.
+    vids.forEach(function (v) {
+      v.playbackRate = S.rate;
+      var p = v.play();
+      if (p && p.catch) p.catch(function (err) { if (err && err.name === 'NotAllowedError') needTap(); });
+    });
+  }
+  function needTap() {                                  // the browser will not start video without a tap (low-power mode, some in-app browsers)
+    if (!S.playing) return;
+    setPlaying(false);
+    vids.forEach(function (v) { v.pause(); });
+    $$('.frame[data-toggle]').forEach(function (f) { f.classList.add('need-tap'); });
+    paint();
+  }
+  // The first clip is the clock. The others follow it by playing slightly slower or faster; one is only
+  // re-seeked when far off, and never while a seek is still running, because seeks take long on phones.
+  function follow(v, m, base, ts) {
+    if (v.seeking || m.seeking || v.readyState < 2) return;
+    var d = v.currentTime - m.currentTime, rate = base;               // d > 0: the follower is ahead
+    if (Math.abs(d) > 0.4) {
+      if (ts - (v.ispJump || 0) > 1000) { v.ispJump = ts; try { v.currentTime = m.currentTime; } catch (err) {} }
+    } else if (Math.abs(d) > 0.02) {
+      rate = Math.round(base * clamp(1 - d * 1.5, 0.75, 1.25) * 20) / 20;
+    }
+    if (v.playbackRate !== rate) v.playbackRate = rate;
+    if (v.paused && !v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  }
+  function syncPair(ts) { follow(vOn, vOff, S.rate, ts); }
+  function pause() { setPlaying(false); vids.forEach(function (v) { v.pause(); }); if (vidReady && !vidFailed) { S.t = vOff.currentTime - LEAD; setVideoTime(S.t); } paint(); }
+  function toggle() { if (S.playing) pause(); else play(); }
+
+  var last = 0;
+  function frame(ts) {
+    if (S.playing) {
+      var useVideo = vidReady && !vidFailed && !vOff.paused;
+      if (useVideo) {
+        S.t = vOff.currentTime - LEAD;
+        syncPair(ts);
+      } else if (vidFailed && last) {
+        S.t += Math.min(0.1, (ts - last) / 1000) * S.rate;      // no video at all: the page clock runs alone
+      }                                                           // otherwise the clips are still loading, and the clock waits for them
+      if (S.t >= T_MAX - 0.03 || (vidReady && !vidFailed && vOff.ended)) {
+        S.t = T_MIN;
+        if (vidReady && !vidFailed) { setVideoTime(S.t); vids.forEach(function (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }); }
+      }
+      paint();
+    }
+    if (R3.playing) {                                  // the 3D replay runs on its own clock, apart from the clips
+      R3.t += (last ? Math.min(0.1, (ts - last) / 1000) : 0) * R3.rate;
+      if (R3.t >= T_MAX - 0.03) R3.t = T_MIN;
+      paint3d();
+    }
+    if (cmp) cmp.tick(ts);
+    last = ts;
+    requestAnimationFrame(frame);
+  }
+
+  playBtns.forEach(function (b) { b.addEventListener('click', toggle); });
+
+  /* ---------- the 3D replay: a clock and a play bar of its own ---------- */
+  // On one clock with the clips, the model and the clips pulled against each other (and a phone decoded video for the model).
+  // The model, its dials and its bar now keep their own time. The model starts when its section comes on screen and stops
+  // when it leaves; a pause by hand is kept.
+  var R3 = { t: 12.0, playing: false, rate: 1, held: false }, play3dBtn = $('[data-play3d]'), scrub3d = $('#scrub-3d'), clock3d = $('[data-clock3d]');
+  function setPlay3d(on) {
+    R3.playing = on;
+    if (play3dBtn) { play3dBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); play3dBtn.setAttribute('aria-label', t(on ? 'play3d.pause' : 'play3d.play')); }
+  }
+  function paint3d() {
+    var i = idx(R3.t);
+    if (clock3d) clock3d.textContent = 't = ' + num(R3.t, 2) + ' s';
+    if (scrub3d && (document.activeElement !== scrub3d || R3.playing)) scrub3d.value = R3.t.toFixed(2);
+    ['off', 'on'].forEach(function (k) { setDial(k, R[k].th[i], R[k].deckh[i], R3.t < DT / 2); });
+    if (replay) replay.update(i);
+  }
+  if (play3dBtn) play3dBtn.addEventListener('click', function () {
+    if (R3.playing) { setPlay3d(false); R3.held = true; return; }
+    if (R3.t >= T_MAX - 0.1) R3.t = T_MIN;
+    R3.held = false; setPlay3d(true);
+  });
+  if (scrub3d) scrub3d.addEventListener('input', function () { R3.t = clamp(parseFloat(scrub3d.value), T_MIN, T_MAX); paint3d(); });
+  $$('[data-rate3d]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      R3.rate = parseFloat(b.getAttribute('data-rate3d'));
+      $$('[data-rate3d]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+    });
+  });
+  $$('[data-toggle]').forEach(function (el) { el.addEventListener('click', toggle); });
+  scrubs.forEach(function (s) { s.addEventListener('input', function () { seek(parseFloat(s.value)); }); });
+  $$('[data-rate]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      S.rate = parseFloat(b.getAttribute('data-rate'));
+      vids.forEach(function (v) { v.playbackRate = S.rate; });
+      $$('[data-rate]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      paintRate();
+    });
+  });
+  function paintRate() { $$('[data-rate-label]').forEach(function (o) { o.textContent = t('rate', { x: (S.rate === 1 ? '1' : S.rate) + '×' }); }); }
+  function redrawGroup(ctx) { charts.forEach(function (c) { if (c.ctx === ctx) c.render(); }); paint(); }
+  var gzMain = ChartZoom(VS_MAIN, $$('[data-gzoom="main"]'), function () { return bigWindow([R.off.err]); }, function () { redrawGroup(MAINCTX); });
+  var gzSig = ChartZoom(VS_SIG, $$('[data-gzoom="sig"]'), function () { return bigWindow([R.off.err]); }, function () { redrawGroup(SIGCTX); });
+  $$('[data-view]').forEach(function (b) {                 // a row of time-window buttons works on its own section's charts
+    b.addEventListener('click', function () {
+      var sig = !!b.closest('#signals');
+      (sig ? gzSig : gzMain).pick(VIEWS[b.getAttribute('data-view')]);
+      $$('[data-view]', b.closest('[data-views]')).forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      redrawGroup(sig ? SIGCTX : MAINCTX);
+    });
+  });
+
+  // every clip on the page: its poster sits behind it until the clip can show a frame (see .frame video.wait)
+  function showStill(v) { var p = v.getAttribute('poster'); if (p) v.parentNode.style.backgroundImage = 'url("' + p + '")'; }
+  $$('.frame video').forEach(function (v) {
+    var reveal = function () { if (v.readyState >= 2 && !v.seeking) v.classList.remove('wait'); };
+    v.classList.add('wait');
+    showStill(v);
+    ['loadeddata', 'seeked', 'playing', 'timeupdate'].forEach(function (ev) { v.addEventListener(ev, reveal); });
+  });
+
+  function ready() {
+    if (vidReady || vids.some(function (v) { return v.readyState < 1; })) return;
+    vidReady = true;
+    setVideoTime(S.t);
+    vids.forEach(function (v) { v.playbackRate = S.rate; });
+  }
+  var hero = $('#v-hero');
+  if (hero && reduced) {                       // reduced motion: the header loop does not start by itself
+    hero.removeAttribute('autoplay'); hero.pause(); hero.controls = true;
+  } else if (hero && window.IntersectionObserver) {      // the loop runs only while it is on screen, so a phone is not decoding three videos at once
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) { hero.pause(); return; }
+        var p = hero.play(); if (p && p.catch) p.catch(function () {});
+      });
+    }, { threshold: 0.1 }).observe(hero);
+  }
+  vids.forEach(function (v) {
+    v.addEventListener('loadedmetadata', ready);
+    v.addEventListener('error', function () { vidFailed = true; });
+  });
+
+  /* ---------- dots, lines and angles on the clips, from video tracking ---------- */
+  var shown = { off: null, on: null }, marks = {};
+  var phone = window.matchMedia ? window.matchMedia('(max-width:640px)') : null;
+  var UPP = 1;                           // picture units per screen pixel in the clips, so dots keep their size on screen at any width or zoom
+  var Z = { s: 1, u: 0, v: 0 };          // zoom shared by both clips: scale, and the top-left of the visible part as a fraction of the frame
+  function clipFrame(k) {
+    var ct = vidReady && !vidFailed && shown[k] != null ? shown[k] : S.t + LEAD;
+    return clamp(Math.round(ct * TR.fps), 0, TR[k].deck.length - 1);
+  }
+  // o (optional, for the comparison clips): set = that experiment's tracking, run = that run's log, cls = colour class,
+  // frame() = the clip frame shown, upp() = picture units per screen pixel, small() = phone-size marks, read = null for no
+  // readouts in the chips and dock.
+  // Where things are drawn comes from tracking the video (the base's edge, the launcher's edges); the angles drawn and written
+  // are the logged ones at that frame's time (the IMU's elevation, the base angle from the logs). Measured in the picture, the
+  // launcher's angle differed from the IMU's by 0.3-0.4 deg rms while the base moved fast (camera readout and timing), which
+  // would have put a second, slightly different number next to the logged one.
+  function Marks(svg, k, o) {
+    o = o || {};
+    var TS = o.set || TR, cls = o.cls || k, zoom = o.zoom || Z, rd = o.read === undefined ? read[k] : o.read, RL = o.run || R[k];
+    var frameNow = o.frame || function () { return clipFrame(k); }, upp = o.upp || function () { return UPP; };
+    var isSmall = o.small || function () { return !!(phone && phone.matches); };
+    var T = TS[k], NS = 'http://www.w3.org/2000/svg', n = T.deck.length, RECENT = Math.round(1.5 * TS.fps), D2R = Math.PI / 180;
+    var host = svg.parentNode, labTh = $('[data-lab="th"]', host), labDeck = $('[data-lab="deck"]', host);
+    var fig = host.parentNode, vTh = $('[data-v="th"]', fig), vDeck = $('[data-v="deck"]', fig);      // the same values as text under the clip (phones)
+    function el(name, c) { var e = document.createElementNS(NS, name); e.setAttribute('class', c); svg.appendChild(e); return e; }
+    function r1(v) { return v.toFixed(1); }
+    function dir(deg) { var a = deg * D2R; return [Math.cos(a), -Math.sin(a)]; }          // screen y points down
+    function seg(e, x1, y1, x2, y2) { e.setAttribute('x1', r1(x1)); e.setAttribute('y1', r1(y1)); e.setAttribute('x2', r1(x2)); e.setAttribute('y2', r1(y2)); }
+    function arc(e, cx, cy, r, ax, ay, bx, by, sweep) {
+      e.setAttribute('d', 'M' + r1(cx + ax * r) + ' ' + r1(cy + ay * r) + 'A' + r + ' ' + r + ' 0 0 ' + sweep + ' ' + r1(cx + bx * r) + ' ' + r1(cy + by * r));
+    }
+    [labTh, labDeck].forEach(function (lab) {      // symbol and value apart, so a phone can show the symbol alone
+      if (!lab) return;
+      lab.textContent = ''; lab.appendChild(document.createElement('b')); lab.appendChild(document.createElement('span'));
+    });
+    function text(e, v) { if (e) e.textContent = v; }
+    function place(lab, x, y, sym, val) {
+      if (!lab) return;                            // the comparison clips have no labels on the picture
+      var px = (x / TS.w - zoom.u) * zoom.s, py = (y / TS.h - zoom.v) * zoom.s;      // through the zoom
+      if (zoom.s > 1 && (px < 0.09 || px > 0.91 || py < 0.05 || py > 0.95)) { lab.hidden = true; return; }      // no half labels at the edge of a zoomed clip
+      lab.hidden = false; lab.firstChild.textContent = sym; lab.lastChild.textContent = ' ' + val;
+      lab.style.left = (px * 100).toFixed(2) + '%'; lab.style.top = (py * 100).toFixed(2) + '%';
+    }
+    function show(parts, on) { parts.forEach(function (e) { if (on) e.removeAttribute('display'); else e.setAttribute('display', 'none'); }); }
+
+    // Reference line: fixed in the picture, through the hinge pin, parallel to the frame (square to the left post's outer edge,
+    // measured in the clip). It does not move when the base rocks; the base angle and the elevation are read from it.
+    var hx = TS.hinge[0], hy = TS.hinge[1], F0 = Math.round(TS.lead * TS.fps);      // F0: the clip frame at the log's start
+    var gX = T.info.frameDir[0], gY = T.info.frameDir[1], gLen = Math.sqrt(Math.pow(T.mx[F0] - hx, 2) + Math.pow(T.my[F0] - hy, 2));
+    var ground = el('line', 'mk-ground');
+    seg(ground, hx - gX * 70, hy - gY * 70, hx + gX * (gLen + 110), hy + gY * (gLen + 110));
+    var deckLine = el('line', 'mk-line ' + cls), deckArc = el('path', 'mk-arc');
+
+    // Launcher: the plate's axis, square to its tracked edge, drawn from where it meets the reference line up past the plate.
+    // The dashed line from the same point is the 45 deg target (the direction the axis had at the hold). The two lines are equally
+    // long, so the gap between their far ends is the tilt error; a ring around the target's end shows where to look.
+    var A0 = T.info.axis45, dT = dir(A0), EXT = 120, RING = 30;      // the launcher's axis on screen at theta = 45
+    var tgtLine = el('line', 'mk-tgt'), axisLine = el('line', 'mk-line ' + cls), thArc = el('path', 'mk-arc'), ring = el('circle', 'mk-ring'), tip = el('circle', 'mk-tip ' + cls);
+    var plateLine = el('line', 'mk-axis ' + cls), aim = [tgtLine, axisLine, thArc, ring, tip], focus = null;
+
+    // the three tracked points and the paths they have drawn
+    var dots = [[T.mx, T.my], [T.cx, T.cy], [T.tx, T.ty]].map(function (xy) {
+      var pts = [], first = -1, last = -1, i;
+      for (i = 0; i < n; i++) {
+        pts.push(xy[0][i] == null ? '' : xy[0][i] + ',' + xy[1][i]);
+        if (xy[0][i] != null) { if (first < 0) first = i; last = i; }
+      }
+      return { x: xy[0], y: xy[1], pts: pts, first: first, last: last, path: el('polyline', 'mk-path ' + cls), recent: el('polyline', 'mk-recent ' + cls) };
+    });
+    dots.forEach(function (d) { d.bg = el('circle', 'mk-dotbg'); d.dot = el('circle', 'mk-dot ' + cls); });     // dots sit above everything
+    function disc(e, x, y, px) { e.setAttribute('cx', x); e.setAttribute('cy', y); e.setAttribute('r', (px * upp()).toFixed(2)); }      // px: radius on screen
+
+    return {
+      focus: function () { return focus; },          // centre of the ring, for the zoom button
+      update: function () {
+        // Before the log starts the launcher is still rising (or settling) and has no logged angle: the clip shows it rise to
+        // the dashed 45 deg target, drawn where it stands once the log starts; the launcher's own marks begin with the log.
+        var f = frameNow(), tl = f / TS.fps - TS.lead, pre = tl < 0, li = idx(Math.max(tl, DT)), small = isSmall();
+        var tilt = pre ? null : RL.err[li], deck = RL.deckh[li];
+        dots.forEach(function (d, n) {
+          var on = f >= d.first && f <= d.last && d.x[f] != null && !(pre && n > 0);
+          show([d.path, d.recent, d.bg, d.dot], on);
+          if (!on) return;
+          d.path.setAttribute('points', d.pts.slice(d.first, f + 1).join(' '));          // everything this dot has drawn so far
+          d.recent.setAttribute('points', d.pts.slice(Math.max(d.first, f - RECENT), f + 1).join(' '));
+          disc(d.bg, d.x[f], d.y[f], small ? 4.5 : 5.25); disc(d.dot, d.x[f], d.y[f], small ? 3.25 : 3.75);
+        });
+
+        // base: from the hinge pin to the tracked point on its free end, against the reference line
+        var mx = T.mx[f], my = T.my[f], vx = mx - hx, vy = my - hy, len = Math.sqrt(vx * vx + vy * vy);
+        seg(deckLine, hx, hy, mx, my);
+        arc(deckArc, hx, hy, Math.round(len * 0.9), gX, gY, vx / len, vy / len, deck >= 0 ? 0 : 1);
+        place(labDeck, mx + (small ? 30 : 52), my - (small ? 34 : 22), t('lab.deck'), num(deck, 1) + '°');
+        text(vDeck, num(deck, 1) + '°');
+
+        // launcher angle: the logged elevation, drawn on the launcher's tracked position
+        focus = null;
+        var fG = pre ? F0 : f, tG = pre ? RL.err[0] : tilt;
+        if (T.cx[fG] == null || tG == null) {
+          show(aim, false); show([plateLine], false); if (labTh) labTh.hidden = true;
+          text(vTh, '–');
+        } else {
+          var cx = T.cx[fG], cy = T.cy[fG], tx = T.tx[fG], ty = T.ty[fG], mpx = (cx + tx) / 2, mpy = (cy + ty) / 2;
+          var dA = dir(A0 + tG), den = dA[0] * gY - dA[1] * gX;                     // theta rises as the launcher turns counter-clockwise on screen
+          var sV = Math.abs(den) > 0.2 ? ((hx - mpx) * gY - (hy - mpy) * gX) / den : 0;      // M + sV dA lies on the reference line
+          show([plateLine], !pre); if (!pre) seg(plateLine, cx, cy, tx, ty);
+          if (sV > -60 || sV < -620) {               // the axis would meet the reference line outside the picture
+            show(aim, false);
+            if (pre) { if (labTh) labTh.hidden = true; } else place(labTh, cx - (small ? 40 : 76), cy + 4, 'θ', num(REF + tilt, 1) + '°');
+          } else {
+            var Vx = mpx + sV * dA[0], Vy = mpy + sV * dA[1], reach = EXT - sV;
+            var Px = Vx + dA[0] * reach, Py = Vy + dA[1] * reach, Qx = Vx + dT[0] * reach, Qy = Vy + dT[1] * reach;
+            show(aim, !pre); show([tgtLine], true);
+            seg(tgtLine, Vx, Vy, Qx + dT[0] * 18, Qy + dT[1] * 18);
+            if (pre) { if (labTh) labTh.hidden = true; }
+            else {
+              seg(axisLine, Vx, Vy, Px, Py);
+              arc(thArc, Vx, Vy, 52, gX, gY, dA[0], dA[1], 0);           // from the reference line up to the launcher: the elevation
+              ring.setAttribute('cx', r1(Qx)); ring.setAttribute('cy', r1(Qy)); ring.setAttribute('r', RING);
+              disc(tip, r1(Px), r1(Py), small ? 2.75 : 3.25);
+              place(labTh, Qx - RING - (small ? 14 : 44), Qy + 4, 'θ', num(REF + tilt, 1) + '°');      // left of the ring: the ring sits near the top right corner, under the playback-speed chip
+              focus = [Qx, Qy];
+            }
+          }
+          text(vTh, pre ? '–' : num(REF + tilt, 1) + '°');
+        }
+        if (rd) {
+          var txt = tilt == null ? '–' : signed(tilt, 2) + '°';
+          rd.tilt.textContent = txt; rd.d.textContent = txt;
+          rd.deck.textContent = num(deck, 1) + '°';
+        }
+      }
+    };
+  }
+  function drawMarks() { if (marks.off) marks.off.update(); if (marks.on) marks.on.update(); }
+  if (TR) {
+    $$('[data-marks-for]').forEach(function (svg) { var k = svg.getAttribute('data-marks-for'); marks[k] = Marks(svg, k); });
+    [['off', vOff], ['on', vOn]].forEach(function (p) {      // redraw exactly when a new video frame is presented
+      var k = p[0], v = p[1];
+      if (!v.requestVideoFrameCallback) return;
+      var cb = function (now, meta) { shown[k] = meta.mediaTime; if (marks[k]) marks[k].update(); v.requestVideoFrameCallback(cb); };
+      v.requestVideoFrameCallback(cb);
+    });
+  }
+  /* ---------- zoom on the clips: drag a box with a mouse, pinch on a touch screen ---------- */
+  var Z_MAX = 8, zFrames = $$('.frame[data-toggle]'), zSkipClick = false, zSkipTimer = 0;
+  function zSkip() { zSkipClick = true; clearTimeout(zSkipTimer); zSkipTimer = setTimeout(function () { zSkipClick = false; }, 400); }
+  var zoomBtn = $('#zoom-btn'), zoomTip = $('#zoom-tip'), tipTimer = 0;
+  function applyZoom() {
+    Z.s = clamp(Z.s, 1, Z_MAX);
+    if (Z.s < 1.03) Z.s = 1;
+    Z.u = clamp(Z.u, 0, 1 - 1 / Z.s); Z.v = clamp(Z.v, 0, 1 - 1 / Z.s);
+    var on = Z.s > 1, vw = TR ? TR.w : 960, vh = TR ? TR.h : 836;
+    zFrames.forEach(function (f) {
+      var v = $('video', f), svg = $('.marks', f), btn = $('[data-zreset]', f);
+      v.style.transform = on ? 'scale(' + Z.s.toFixed(4) + ') translate(' + (-Z.u * 100).toFixed(3) + '%,' + (-Z.v * 100).toFixed(3) + '%)' : '';
+      svg.setAttribute('viewBox', (Z.u * vw).toFixed(2) + ' ' + (Z.v * vh).toFixed(2) + ' ' + (vw / Z.s).toFixed(2) + ' ' + (vh / Z.s).toFixed(2));   // strokes are non-scaling, so dots and lines stay thin
+      f.classList.toggle('zoomed', on);
+      btn.hidden = !on; btn.textContent = t('zoom.reset', { x: Z.s.toFixed(1) + '×' });
+    });
+    if (zoomBtn) zoomBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    measureMarks();
+    drawMarks();
+  }
+  function measureMarks() { var w = zFrames[0] ? zFrames[0].clientWidth : 0; UPP = w ? vwOf() / Z.s / w : 1; }
+  function vwOf() { return TR ? TR.w : 960; }
+  window.addEventListener('resize', function () { measureMarks(); drawMarks(); });
+  // The button zooms both clips onto the ring (or back out) and shows, for a few seconds, how to zoom by hand.
+  if (zoomBtn) zoomBtn.addEventListener('click', function () {
+    clearTimeout(tipTimer);
+    if (Z.s > 1) { Z.s = 1; applyZoom(); zoomTip.hidden = true; return; }
+    var fo = marks.off && marks.off.focus ? marks.off.focus() : null, vw = TR ? TR.w : 960, vh = TR ? TR.h : 836, zs = 2.6;
+    Z.s = zs; Z.u = (fo ? fo[0] : 400) / vw - 0.5 / zs; Z.v = (fo ? fo[1] : 150) / vh - 0.5 / zs;
+    applyZoom();
+    zoomTip.style.left = ''; zoomTip.style.right = '';
+    zoomTip.hidden = false;
+    if (zoomTip.getBoundingClientRect().left < 8) { zoomTip.style.left = '0'; zoomTip.style.right = 'auto'; }      // the button sits at the left when the heading wraps
+    tipTimer = setTimeout(function () { zoomTip.hidden = true; }, 2000);
+  });
+  // the hint also goes away at the next touch or click anywhere but the button
+  document.addEventListener('pointerdown', function (e) {
+    if (zoomTip && !zoomTip.hidden && !(e.target.closest && e.target.closest('#zoom-btn'))) { clearTimeout(tipTimer); zoomTip.hidden = true; }
+  }, true);
+  function zoomAbout(px, py, s) {            // keep the picture under (px, py) where it is
+    var cu = Z.u + px / Z.s, cv = Z.v + py / Z.s;
+    Z.s = clamp(s, 1, Z_MAX); Z.u = cu - px / Z.s; Z.v = cv - py / Z.s;
+    applyZoom();
+  }
+  zFrames.forEach(function (f) {
+    var pts = {}, box = $('.zbox', f), drag = null, pinch = null, pan = null, tap = null, lastType = '';
+    function rel(e) { var r = f.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, w: r.width, h: r.height }; }
+    function gap(a, b) { var dx = (a.x - b.x) * a.w, dy = (a.y - b.y) * a.h; return Math.sqrt(dx * dx + dy * dy); }
+    function ids() { return Object.keys(pts); }
+
+    f.addEventListener('pointerdown', function (e) {
+      if (e.target.closest && e.target.closest('[data-zreset]')) return;
+      lastType = e.pointerType;
+      if (e.pointerType === 'mouse') {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        pts[e.pointerId] = rel(e);
+        drag = { a: pts[e.pointerId], moved: false, rect: null };
+        try { f.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+      // Touch: nothing. On a phone a tap plays or pauses and the Zoom button zooms; pinch and double tap got in the way
+      // of both (user's decision, 2026-11-24). The touch branches below are kept but no longer reached.
+    });
+    f.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      var p = rel(e);
+      if (e.pointerType === 'mouse') {
+        if (!drag) return;
+        if (!drag.moved && gap(p, drag.a) < 6) return;
+        drag.moved = true;
+        var x0 = clamp(Math.min(drag.a.x, p.x), 0, 1), x1 = clamp(Math.max(drag.a.x, p.x), 0, 1);
+        var y0 = clamp(Math.min(drag.a.y, p.y), 0, 1), y1 = clamp(Math.max(drag.a.y, p.y), 0, 1);
+        drag.rect = [x0, y0, x1, y1];
+        box.hidden = false;
+        box.style.left = (x0 * 100).toFixed(2) + '%'; box.style.top = (y0 * 100).toFixed(2) + '%';
+        box.style.width = ((x1 - x0) * 100).toFixed(2) + '%'; box.style.height = ((y1 - y0) * 100).toFixed(2) + '%';
+        return;
+      }
+      pts[e.pointerId] = p;
+      var k = ids();
+      if (pinch && k.length >= 2) {
+        var a = pts[k[0]], b = pts[k[1]], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        Z.s = clamp(pinch.s * gap(a, b) / pinch.d, 1, Z_MAX);
+        Z.u = pinch.cu - mx / Z.s; Z.v = pinch.cv - my / Z.s;       // the picture between the fingers stays between them
+        applyZoom(); zSkip();
+      } else if (pan && k.length === 1) {
+        if (!pan.moved && gap(p, pan.a) < 6) return;
+        pan.moved = true; zSkip();
+        Z.u = pan.u - (p.x - pan.a.x) / Z.s; Z.v = pan.v - (p.y - pan.a.y) / Z.s;
+        applyZoom();
+      }
+    });
+    function end(e) {
+      if (!pts[e.pointerId]) return;
+      var p = pts[e.pointerId];
+      delete pts[e.pointerId];
+      if (e.pointerType === 'mouse') {
+        if (drag && drag.moved) {
+          var r = drag.rect;
+          if (e.type === 'pointerup' && r && (r[2] - r[0]) * p.w > 12 && (r[3] - r[1]) * p.h > 12) {
+            var s2 = clamp(Z.s * Math.min(1 / (r[2] - r[0]), 1 / (r[3] - r[1])), 1, Z_MAX);
+            var cu = Z.u + (r[0] + r[2]) / 2 / Z.s, cv = Z.v + (r[1] + r[3]) / 2 / Z.s;
+            Z.s = s2; Z.u = cu - 0.5 / s2; Z.v = cv - 0.5 / s2;                    // the box fills the frame, centred
+            applyZoom();
+          }
+          zSkip();                                                                   // the click that ends a drag does not play or pause
+        }
+        box.hidden = true; drag = null;
+        return;
+      }
+      var left = ids();
+      if (pinch && left.length < 2) {
+        pinch = null;
+        pan = left.length === 1 && Z.s > 1 ? { a: pts[left[0]], u: Z.u, v: Z.v, moved: true } : null;
+      }
+      if (left.length === 0) {
+        var moved = pan && pan.moved;
+        pan = null;
+        if (e.type === 'pointerup' && !moved && !zSkipClick) {                       // a second tap in the same place: zoom in, or back out
+          var now = Date.now();
+          if (tap && now - tap.t < 320 && gap(p, tap.p) < 30) {
+            tap = null;
+            if (Z.s > 1) { Z.s = 1; applyZoom(); } else zoomAbout(p.x, p.y, 2.5);
+          } else tap = { t: now, p: p };
+        }
+      }
+    }
+    f.addEventListener('pointerup', end);
+    f.addEventListener('pointercancel', end);
+    f.addEventListener('dblclick', function (e) {
+      if (lastType !== 'mouse' || (e.target.closest && e.target.closest('[data-zreset]'))) return;
+      var p = rel(e);
+      if (Z.s > 1) { Z.s = 1; applyZoom(); } else zoomAbout(p.x, p.y, 2.5);
+    });
+    f.addEventListener('wheel', function (e) {                                       // ctrl + wheel, which is also what a trackpad pinch sends
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      var p = rel(e);
+      zoomAbout(p.x, p.y, Z.s * Math.exp(-e.deltaY * 0.01));
+    }, { passive: false });
+    f.addEventListener('click', function (e) {
+      if (zSkipClick && !(e.target.closest && e.target.closest('[data-zreset]'))) { zSkipClick = false; e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
+    $('[data-zreset]', f).addEventListener('click', function (e) { e.stopPropagation(); Z.s = 1; applyZoom(); });
+  });
+
+  $$('[data-marks]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var on = b.getAttribute('data-marks') === 'on';
+      $$('[data-marks]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      $$('.frame').forEach(function (fr) { if (on) fr.classList.remove('marks-off'); else fr.classList.add('marks-off'); });
+    });
+  });
+
+  $$('[data-sig]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!mainChart) return;
+      mainChart.setSignal(b.getAttribute('data-sig'));
+      $$('[data-sig]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+    });
+  });
+  if (!TR) {                                  // no tracking file: fall back to the logged angle and hide the clip signals
+    $$('[data-pick="clips"]').forEach(function (g) { g.hidden = true; });
+    $$('[data-sig]').forEach(function (o) { o.setAttribute('aria-pressed', o.getAttribute('data-sig') === 'theta' ? 'true' : 'false'); });
+    $$('.chip.read, .vals').forEach(function (c) { c.hidden = true; });
+  }
+
+  /* ---------- error dials ---------- */
+  var dialEls = {};
+  $$('[data-dial]').forEach(function (host) {
+    var k = host.getAttribute('data-dial'), svg = $('svg', host), cx = 110, cy = 118, r = 92, s = '', e;
+    function pt(deg, rad) { var a = (deg - 90) * Math.PI / 180; return [(cx + rad * Math.cos(a)).toFixed(1), (cy + rad * Math.sin(a)).toFixed(1)]; }
+    var a0 = pt(-60, r), a1 = pt(60, r);
+    s += '<path class="dl-arc" d="M' + a0[0] + ' ' + a0[1] + 'A' + r + ' ' + r + ' 0 0 1 ' + a1[0] + ' ' + a1[1] + '"/>';
+    for (e = -3; e <= 3.001; e += 0.5) {
+      var major = Math.abs(e - Math.round(e)) < 1e-6, p0 = pt(e * 20, r), p1 = pt(e * 20, r - (major ? 10 : 5));
+      s += '<line class="dl-tick" x1="' + p0[0] + '" y1="' + p0[1] + '" x2="' + p1[0] + '" y2="' + p1[1] + '"/>';
+      if (major) { var pl = pt(e * 20, r + 12); s += '<text class="dl-txt" x="' + pl[0] + '" y="' + (+pl[1] + 4).toFixed(1) + '" text-anchor="middle">' + (e === 0 ? '0' : signed(e, 0)) + '°</text>'; }
+    }
+    s += '<line class="dl-needle ' + k + '" data-needle x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="' + (cy - 82) + '"/><circle class="dl-hub" cx="' + cx + '" cy="' + cy + '" r="4"/>';
+    s += '<text class="dl-txt" data-over x="' + cx + '" y="' + (cy - 30) + '" text-anchor="middle"></text>';
+    svg.innerHTML = s;
+    dialEls[k] = { needle: $('[data-needle]', svg), over: $('[data-over]', svg), th: $('[data-n="th"]', host), err: $('[data-n="err"]', host), deck: $('[data-n="deck"]', host), cx: cx, cy: cy };
+  });
+  function setDial(k, th, deck, none) {
+    var d = dialEls[k];
+    if (!d) return;
+    if (none) {                                    // before the log starts: no logged angles yet
+      d.needle.setAttribute('transform', 'rotate(0 ' + d.cx + ' ' + d.cy + ')'); d.over.textContent = '';
+      d.th.textContent = d.err.textContent = d.deck.textContent = '–';
+      return;
+    }
+    var e = th - REF, shown = clamp(e, -3.3, 3.3);
+    d.needle.setAttribute('transform', 'rotate(' + (shown * 20).toFixed(2) + ' ' + d.cx + ' ' + d.cy + ')');
+    d.over.textContent = shown !== e ? t('dial.offscale') : '';
+    var nd = compact && compact.matches ? 1 : 2;                 // one decimal fewer where the dial cards are narrow
+    d.th.textContent = num(th, nd) + '°';
+    d.err.textContent = signed(e, nd) + '°';
+    d.deck.textContent = num(deck, nd) + '°';
+  }
+
+  /* ---------- 3D replay ---------- */
+  var replay = null;
+  function Replay() {
+    var stage = $('#stage'), canvas = $('#gl'), msg = $('#stage-msg'), hint = $('#stage-hint'), T = window.THREE;
+    var tags = { off: $('[data-tag="off"]'), on: $('[data-tag="on"]') };
+    function fail(key) { msg.setAttribute('data-i18n', key); msg.textContent = t(key); msg.hidden = false; return null; }
+    if (!stage || !T || !T.GLTFLoader) return fail('stage.fail.lib');
+    var renderer;
+    try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); }
+    catch (err) { return fail('stage.fail.gl'); }
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+
+    var RAD = Math.PI / 180, scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 20);
+    var target = new T.Vector3(0, 0.165, -0.03), view = 'side', moved = false, dirty = true, visible = true, models = {}, last = -1;
+    scene.add(new T.HemisphereLight(0xffffff, 0x8a8f98, 0.95));
+    var sun = new T.DirectionalLight(0xffffff, 0.7); sun.position.set(1.6, 2.2, 1.1); scene.add(sun);
+
+    // let the page scroll on a plain wheel; zoom only with Ctrl (pinch on a trackpad arrives as Ctrl + wheel)
+    canvas.addEventListener('wheel', function (e) { if (!e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true, passive: true });
+    var controls = T.OrbitControls ? new T.OrbitControls(camera, canvas) : null;
+    if (controls) {
+      controls.enableDamping = true; controls.dampingFactor = 0.12; controls.enablePan = false;
+      controls.minZoom = 0.6; controls.maxZoom = 8; controls.maxPolarAngle = Math.PI * 0.62;
+      controls.addEventListener('change', function () { dirty = true; });
+      controls.addEventListener('start', function () { moved = true; });
+      canvas.style.touchAction = 'none';       // a finger on the model turns the model only; the page scrolls from anywhere outside it
+    }
+
+    function tok(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+    var mat = {
+      // flat shading: the model carries positions only (no normals), the faces are shaded from their own slope
+      frame: new T.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+      deck: new T.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+      cam: new T.MeshStandardMaterial({ roughness: 0.8, metalness: 0, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+      off: new T.MeshStandardMaterial({ roughness: 0.75, metalness: 0, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+      on: new T.MeshStandardMaterial({ roughness: 0.75, metalness: 0, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+      edge: new T.LineBasicMaterial(),
+      lineOff: new T.LineBasicMaterial(), lineOn: new T.LineBasicMaterial(),
+      target: new T.LineDashedMaterial({ dashSize: 0.012, gapSize: 0.008 })
+    };
+    var grid = null;
+    function theme() {
+      mat.frame.color.set(tok('--m-frame')); mat.deck.color.set(tok('--m-deck')); mat.cam.color.set(tok('--m-cam'));
+      mat.off.color.set(tok('--off')); mat.on.color.set(tok('--on')); mat.edge.color.set(tok('--m-edge'));
+      mat.lineOff.color.set(tok('--off')); mat.lineOn.color.set(tok('--on')); mat.target.color.set(tok('--ink'));
+      if (grid) { scene.remove(grid); grid.geometry.dispose(); }
+      grid = new T.GridHelper(1.2, 12, tok('--axis'), tok('--grid')); grid.position.y = -0.0006; scene.add(grid);
+      dirty = true;
+    }
+    theme();
+
+    function line(a, b, material) {
+      var g = new T.BufferGeometry().setFromPoints([a, b]), l = new T.Line(g, material);
+      if (material.isLineDashedMaterial) l.computeLineDistances();
+      return l;
+    }
+    // The model (tools/build_model.py, from the STEP files of the Simulink model) is built in the rest pose: base on the cam
+    // at the bottom of its stroke, launcher at 45 deg above the frame, cam lobe down. ISP_PayloadTip marks the launcher's far
+    // end on its axis, in the launcher's own frame (origin on its shaft).
+    function build(gltf) {
+      var edgeCache = {}, roots = [gltf.scene, gltf.scene.clone(true)];   // clone before anything is attached
+      ['off', 'on'].forEach(function (k, n) {
+        var root = roots[n], g = new T.Group();
+        g.add(root); g.position.z = k === 'off' ? 0.135 : -0.135; scene.add(g);   // observer off on the left, as in the clips
+        var m = { group: g, deck: root.getObjectByName('ISP_Deck'), cam: root.getObjectByName('ISP_Cam'), payload: root.getObjectByName('ISP_Payload'),
+          tip: root.getObjectByName('ISP_PayloadTip') };
+        if (!m.deck || !m.cam || !m.payload || !m.tip) throw new Error('model nodes missing');
+        var meshes = [];
+        root.traverse(function (o) { if (o.isMesh) meshes.push(o); });
+        meshes.forEach(function (o) {
+          var name = o.name || (o.parent && o.parent.name) || '';
+          o.material = /PayloadBody/.test(name) ? mat[k] : /Cam/.test(name) ? mat.cam : /Deck|Payload/.test(name) ? mat.deck : mat.frame;
+          var id = o.geometry.uuid;
+          if (!edgeCache[id]) edgeCache[id] = new T.EdgesGeometry(o.geometry, 28);
+          o.add(new T.LineSegments(edgeCache[id], mat.edge));
+        });
+        // the launcher's axis past its far end (moves with it) and the 45 deg target from the same point (moves with the base only)
+        var tp = m.tip.position.clone(), dir = tp.clone().normalize();
+        m.payload.add(line(tp.clone().addScaledVector(dir, 0.004), tp.clone().addScaledVector(dir, 0.075), k === 'off' ? mat.lineOff : mat.lineOn));
+        m.tgt = new T.Group(); m.tgt.position.copy(m.payload.position);
+        m.tgt.add(line(tp.clone().addScaledVector(dir, 0.004), tp.clone().addScaledVector(dir, 0.095), mat.target));
+        m.deck.add(m.tgt);
+        models[k] = m;
+      });
+      msg.hidden = true; hint.hidden = false;
+      last = -1; update(idx(R3.t));
+    }
+
+    function setView(name) {
+      view = name;
+      var dir = name === 'iso' ? new T.Vector3(1, 0.52, 0.72) : new T.Vector3(1, 0.07, 0);
+      camera.position.copy(target).addScaledVector(dir.normalize(), 3);
+      camera.zoom = name === 'iso' ? 0.8 : 1;
+      camera.updateProjectionMatrix();
+      camera.lookAt(target);
+      if (controls) { controls.target.copy(target); controls.update(); }
+      dirty = true;
+    }
+    function fit() {
+      var w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      var aspect = w / h, vh = Math.max(0.47, 0.74 / aspect);     // metres of scene shown top to bottom (two rigs and their lines: 0.6 m across, 0.36 m tall)
+      camera.left = -vh * aspect / 2; camera.right = vh * aspect / 2; camera.top = vh / 2; camera.bottom = -vh / 2;
+      camera.updateProjectionMatrix();
+      if (!moved) setView(view);
+      dirty = true;
+    }
+    function update(i) {
+      if (i === last) return;
+      last = i;
+      ['off', 'on'].forEach(function (k) {
+        var m = models[k], r = R[k];
+        if (!m) return;
+        var d = r.deck[i] * RAD;                             // the base above its lowest level (the model's rest pose)
+        m.deck.rotation.x = d;                               // +x turns counter-clockwise as seen from the camera: the free end rises
+        m.payload.rotation.x = (r.th[i] - REF) * RAD - d;    // the model's launcher is at 45 deg; it holds theta against the ground
+        m.tgt.rotation.x = -d;                               // the target stays at 45 deg
+        m.cam.rotation.x = r.cam[i] * RAD;                   // 0 = lobe down (the base at its lowest)
+      });
+      dirty = true;
+    }
+    var v3 = new T.Vector3();
+    function placeTags() {
+      var w = stage.clientWidth, h = stage.clientHeight;
+      ['off', 'on'].forEach(function (k) {
+        var m = models[k], el = tags[k];
+        if (!m) { el.hidden = true; return; }
+        v3.set(0, -0.03, m.group.position.z).project(camera);
+        var x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h, ok = v3.z < 1 && x > 40 && x < w - 40 && y > 8 && y < h - 4;
+        el.hidden = !ok;
+        if (ok) el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + Math.min(y, h - 28).toFixed(1) + 'px) translate(-50%,0)';
+      });
+    }
+    function loop() {
+      if (visible) {
+        if (controls) controls.update();
+        if (dirty) { dirty = false; renderer.render(scene, camera); placeTags(); }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    $$('[data-cam]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        moved = false; setView(b.getAttribute('data-cam'));
+        $$('[data-cam]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      });
+    });
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) dirty = true; }).observe(stage);
+    fit();
+    function loaded(gltf) {
+      try { build(gltf); } catch (err) { fail('stage.fail.model'); }
+    }
+    function broken() { fail('stage.fail.read'); }
+    var loader = new T.GLTFLoader();
+    if (window.ISP_GLB) {                      // model shipped inline as base64 (model.js); no fetch needed
+      try {
+        var bin = atob(window.ISP_GLB), bytes = new Uint8Array(bin.length), bi;
+        for (bi = 0; bi < bin.length; bi++) bytes[bi] = bin.charCodeAt(bi);
+        loader.parse(bytes.buffer, '', loaded, broken);
+      } catch (err) { broken(); }
+    } else {
+      loader.load('media/rig.glb', loaded, undefined, broken);
+    }
+    requestAnimationFrame(loop);
+    return { update: update };
+  }
+
+  /* ---------- comparison: two to four runs from both experiments, on one clock ---------- */
+  // The clips play together (the first picked clip is the clock, the others follow it as in the top pair) and the chart
+  // overlays the picked runs. Clips load only once the section is near and the run is picked.
+  var cmp = null;
+  function Compare() {
+    var root = $('#cmp'), RB = SETS.base.R, RI = SETS.irr.R, RM = SETS.mass.R;
+    if (!root) return null;
+    if (EMBED || !RB || !RI || !RM) { root.hidden = true; return null; }
+    var TB = SETS.base.TR || null, TI = SETS.irr.TR || null, TM = SETS.mass.TR || null;
+    derive(RB, TB); derive(RI, TI); derive(RM, TM);
+    var IDS = ['off', 'on', 'ioff', 'ion', 'moff', 'mon'];
+    var RUN = { off: { r: RB.off, ts: TB, k: 'off' }, on: { r: RB.on, ts: TB, k: 'on' }, ioff: { r: RI.off, ts: TI, k: 'off' },
+      ion: { r: RI.on, ts: TI, k: 'on' }, moff: { r: RM.off, ts: TM, k: 'off' }, mon: { r: RM.on, ts: TM, k: 'on' } };
+    var C = { t: 12.0, hover: null, hoverChart: null, view: [0, T_END], playing: false, rate: 1 };
+    var sel = ['off', 'on', 'moff', 'mon'], near = false, cw = 0, MAXSEL = 4;
+    var clips = $('.cmp-clips', root), figs = {}, vid = {}, shownAt = {}, mk = {};
+    var playB = $('[data-cplay]', root), clock = $('[data-cclock]', root), scrub = $('#cmp-scrub'), pickLab = $('[data-cmp-pick]', root), warnT = 0;
+    IDS.forEach(function (id) { figs[id] = $('.cclip[data-run="' + id + '"]', clips); vid[id] = $('video', figs[id]); shownAt[id] = null; });
+
+    function live(v) { return v.readyState >= 1 && !!v.getAttribute('src') && !v.ispFailed; }
+    function picked() { return sel.map(function (id) { return vid[id]; }); }
+    // The clock is the first picked clip that has loaded and not failed, so one slow or broken file does not stop the rest.
+    function master() { for (var n = 0; n < sel.length; n++) if (live(vid[sel[n]])) return vid[sel[n]]; return null; }
+    function allFailed() { return sel.every(function (id) { return vid[id].ispFailed; }); }
+    function still(id) {                              // the poster, also laid behind the clip until it has a frame
+      var v = vid[id];
+      if (v.getAttribute('poster')) return;
+      v.setAttribute('poster', v.getAttribute('data-poster'));
+      showStill(v);
+    }
+    function load(id) {                               // poster and file both wait, so the page and its frame fetch neither early
+      var v = vid[id];
+      still(id);
+      if (v.getAttribute('src')) return;
+      v.preload = 'auto';
+      v.setAttribute('src', v.getAttribute('data-src'));
+      try { v.load(); } catch (err) {}
+    }
+    function setTime(v, t) { if (live(v)) moveClip(v, t); }
+    function startClip(v) { v.playbackRate = C.rate; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    IDS.forEach(function (id) {
+      var v = vid[id];
+      v.addEventListener('loadedmetadata', function () {
+        setTime(v, C.t);
+        if (C.playing && sel.indexOf(id) >= 0) startClip(v);
+      });
+      v.addEventListener('error', function () { v.ispFailed = true; });
+    });
+
+    // tracking marks, the same drawing as on the top clips, without labels on the picture (the angle is under each clip)
+    function measure() {
+      var f = sel.length ? $('.frame', figs[sel[0]]) : null;
+      cw = f ? f.clientWidth : 0;
+    }
+    function frameOf(id) {
+      var T = RUN[id].ts, v = vid[id], ct = live(v) && shownAt[id] != null ? shownAt[id] : C.t + LEAD;
+      return clamp(Math.round(ct * T.fps), 0, T[RUN[id].k].deck.length - 1);
+    }
+    IDS.forEach(function (id) {
+      var ts = RUN[id].ts, v = vid[id];
+      if (!ts) return;
+      mk[id] = Marks($('.marks', figs[id]), RUN[id].k, {
+        set: ts, run: RUN[id].r, cls: id, zoom: { s: 1, u: 0, v: 0 }, read: null,
+        frame: function () { return frameOf(id); },
+        upp: function () { return cw ? ts.w / cw : 1; },
+        small: function () { return cw < 420; }
+      });
+      if (v.requestVideoFrameCallback) {
+        var cb = function (now, meta) { shownAt[id] = meta.mediaTime; if (sel.indexOf(id) >= 0) mk[id].update(); v.requestVideoFrameCallback(cb); };
+        v.requestVideoFrameCallback(cb);
+      }
+    });
+    function drawMarksC() { sel.forEach(function (id) { if (mk[id]) mk[id].update(); }); }
+
+    // charts: one row per picked run, one shared clock, one vertical scale over the picked runs that have the channel
+    // (d̂ exists only where the observer was on); the time labels go under the last row
+    var rowsHost = $('.cmp-stack', root), ctitle = $('[data-ctitle]', root), cunit = $('[data-cunit]', root), rows = {}, curSig = 'err';
+    function shared(cfg) {
+      var a = idx(Math.max(C.view[0], DT)), b = idx(C.view[1]), lo = Infinity, hi = -Infinity, i, v;
+      sel.forEach(function (id) {
+        if (cfg.runs.indexOf(RUN[id].k) < 0) return;
+        var d = RUN[id].r[cfg.key];
+        for (i = a; i <= b; i++) { v = d[i]; if (v == null) continue; if (v < lo) lo = v; if (v > hi) hi = v; }
+      });
+      (cfg.include || []).forEach(function (x) { if (x < lo) lo = x; if (x > hi) hi = x; });
+      return lo === Infinity ? null : [lo, hi];
+    }
+    IDS.forEach(function (id) {
+      rows[id] = Chart($('[data-row="' + id + '"]', rowsHost), {
+        st: C, noToggle: true, range: shared,
+        data: function (k) { return RUN[k].r; },
+        runs: function (cfg) { return cfg.runs.indexOf(RUN[id].k) >= 0 ? [id] : []; },
+        xLabels: function () {                       // the last picked row that has the channel carries the time labels
+          var has = sel.filter(function (x) { return CH[curSig].runs.indexOf(RUN[x].k) >= 0; });
+          return has[has.length - 1] === id;
+        },
+        empty: 'cmp.nodob',                          // the only channel some runs lack is the DOB estimate (observer off)
+        seek: function (v) { seekC(v); },
+        cursors: function () { chart.cursor(); },
+        zoomed: function () { return C.zoomed; }, zoomTo: function (r) { gzC.to(r); }, unzoom: function () { gzC.off(); }
+      });
+    });
+    var chart = {                                    // the rows, as one chart for the rest of the section
+      render: function () { sel.forEach(function (id) { rows[id].render(); }); },
+      cursor: function () { sel.forEach(function (id) { rows[id].cursor(); }); },
+      relabel: function () {
+        ctitle.textContent = t('ch.' + curSig + '.t'); cunit.textContent = t('ch.' + curSig + '.u');
+        IDS.forEach(function (id) { $('[data-row="' + id + '"]', rowsHost).hidden = sel.indexOf(id) < 0; });
+        sel.forEach(function (id) { rows[id].setSignal(curSig); });      // also re-decides which row carries the time labels
+      },
+      setSignal: function (name) { curSig = name; chart.relabel(); }
+    };
+    var gzC = ChartZoom(C, $$('[data-gzoom="C"]', root), function () {      // around the largest error of the picked observer-off runs (or of all picked)
+      var offs = sel.filter(function (id) { return RUN[id].k === 'off'; });
+      return bigWindow((offs.length ? offs : sel).map(function (id) { return RUN[id].r.err; }));
+    }, function () { chart.render(); paintC(); });
+
+    function setPlayingC(on) {
+      C.playing = on;
+      playB.setAttribute('aria-pressed', on ? 'true' : 'false');
+      playB.setAttribute('aria-label', t(on ? 'cmp.pause' : 'cmp.play'));
+    }
+    function paintC() {
+      chart.cursor();
+      clock.textContent = 't = ' + num(C.t, 2) + ' s';
+      if (document.activeElement !== scrub || C.playing) scrub.value = C.t.toFixed(2);
+      drawMarksC();
+    }
+    function seekC(v) { C.t = clamp(v, T_MIN, T_MAX); picked().forEach(function (c) { setTime(c, C.t); }); paintC(); }
+    function playC() {
+      if (C.t >= T_MAX - 0.1) C.t = T_MIN;
+      others('cmp');
+      setPlayingC(true);
+      near = true;
+      sel.forEach(function (id) {                     // a press retries a clip whose load failed
+        var v = vid[id];
+        if (v.ispFailed) { v.ispFailed = false; try { v.load(); } catch (err) {} }
+        load(id);
+      });
+      picked().forEach(function (v) { setTime(v, C.t); startClip(v); });
+    }
+    function pauseC() {
+      setPlayingC(false);
+      IDS.forEach(function (id) { vid[id].pause(); });
+      var m = master();
+      if (m && live(m)) { C.t = m.currentTime - LEAD; picked().forEach(function (v) { setTime(v, C.t); }); }
+      paintC();
+    }
+    var lastTs = 0;
+    function tick(ts) {
+      var step = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0;
+      lastTs = ts;
+      if (!C.playing) return;
+      var m = master();
+      if (m && !m.paused) {
+        C.t = m.currentTime - LEAD;
+        sel.forEach(function (id) { if (vid[id] !== m && live(vid[id])) follow(vid[id], m, C.rate, ts); });
+      } else if (!m && allFailed()) {
+        C.t += step * C.rate;                             // no clip at all: the clock runs alone, as for the top pair
+      }                                                   // otherwise the clips are still loading, and the clock waits for them
+      if (C.t >= T_MAX - 0.03 || (m && m.ended)) {        // loop, as the top pair does
+        C.t = T_MIN;
+        picked().forEach(function (v) { setTime(v, C.t); startClip(v); });
+      }
+      paintC();
+    }
+
+    // picking runs: two at least, four at most (six clips at once are too many for a phone)
+    var runBtns = $$('.cmp-runs [data-run]', root);
+    function applySel() {
+      runBtns.forEach(function (b) { b.setAttribute('aria-pressed', sel.indexOf(b.getAttribute('data-run')) >= 0 ? 'true' : 'false'); });
+      IDS.forEach(function (id) {
+        var on = sel.indexOf(id) >= 0, v = vid[id];
+        figs[id].hidden = !on;
+        if (!on) { v.pause(); return; }
+        if (near) load(id);
+        setTime(v, C.t);
+        if (C.playing && live(v)) startClip(v);
+      });
+      clips.style.setProperty('--n', sel.length);
+      measure();
+      chart.relabel();
+      paintC();
+    }
+    runBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-run'), at = sel.indexOf(id);
+        if ((at >= 0 && sel.length <= 2) || (at < 0 && sel.length >= MAXSEL)) {      // would leave one, or make five: the "2 to 4" label flashes instead
+          pickLab.classList.add('warn'); clearTimeout(warnT);
+          warnT = setTimeout(function () { pickLab.classList.remove('warn'); }, 1400);
+          return;
+        }
+        if (at >= 0) sel.splice(at, 1); else sel.push(id);
+        sel.sort(function (a, b2) { return IDS.indexOf(a) - IDS.indexOf(b2); });
+        applySel();
+      });
+    });
+
+    playB.addEventListener('click', function () { if (C.playing) pauseC(); else playC(); });
+    IDS.forEach(function (id) { $('.frame', figs[id]).addEventListener('click', function () { if (C.playing) pauseC(); else playC(); }); });
+    scrub.addEventListener('input', function () { seekC(parseFloat(scrub.value)); });
+    $$('[data-crate]', root).forEach(function (b) {
+      b.addEventListener('click', function () {
+        C.rate = parseFloat(b.getAttribute('data-crate'));
+        IDS.forEach(function (id) { vid[id].playbackRate = C.rate; });
+        $$('[data-crate]', root).forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      });
+    });
+    $$('[data-cview]', root).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var name = b.getAttribute('data-cview');
+        gzC.pick(VIEWS[name]);
+        $$('[data-cview]', root).forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        chart.render(); paintC();
+      });
+    });
+    $$('[data-csig]', root).forEach(function (b) {
+      b.addEventListener('click', function () {
+        chart.setSignal(b.getAttribute('data-csig'));
+        $$('[data-csig]', root).forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      });
+    });
+
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); drawMarksC(); }).observe(clips);
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (es) {        // the six stills well ahead (they are small), so a jump from the menu finds them there
+        if (es[0].isIntersecting) IDS.forEach(still);
+      }, { rootMargin: '1600px 0px' }).observe(root);
+      new IntersectionObserver(function (es) {        // fetch the clips a little before they come on screen
+        if (es[0].isIntersecting && !near) { near = true; sel.forEach(load); }
+      }, { rootMargin: '600px 0px' }).observe(root);
+      new IntersectionObserver(function (es) {        // and stop them once they are off screen
+        if (!es[0].isIntersecting && C.playing) pauseC();
+      }).observe(root);
+    } else { near = true; IDS.forEach(still); sel.forEach(load); }
+    // and once the page itself has loaded, so a jump from the menu never lands on empty frames (six stills, about 280 KB)
+    var early = function () { setTimeout(function () { IDS.forEach(still); }, 800); };
+    if (document.readyState === 'complete') early(); else window.addEventListener('load', early);
+
+    applySel();
+    setPlayingC(false);
+    return {
+      tick: tick,
+      pause: pauseC,
+      playing: function () { return C.playing; },
+      relabel: function () { chart.relabel(); setPlayingC(C.playing); paintC(); }
+    };
+  }
+
+  /* ---------- language switch ---------- */
+  function applyStatic() {
+    [['data-i18n', function (el) { return el.textContent; }, function (el, v) { el.textContent = v; }],
+     ['data-i18n-html', function (el) { return el.innerHTML; }, function (el, v) { el.innerHTML = v; }],      // strings are this page's own, never user data
+     ['data-i18n-aria', function (el) { return el.getAttribute('aria-label'); }, function (el, v) { el.setAttribute('aria-label', v); }],
+     ['data-i18n-alt', function (el) { return el.getAttribute('alt'); }, function (el, v) { el.setAttribute('alt', v); }]
+    ].forEach(function (p) {
+      $$('[' + p[0] + ']').forEach(function (el) {
+        var k = el.getAttribute(p[0]);
+        if (EN_DOM[k] == null && I18N.en[k] == null) EN_DOM[k] = p[1](el);       // first pass: remember the English that is in the page
+        p[2](el, t(k));
+      });
+    });
+  }
+  // Put each sentence of a paragraph in its own box (class sn). A sentence ends at . ! or ? followed by a space or the end,
+  // so the point in "5.0" is not an end. Emphasised parts are boxes already and are left alone.
+  function wrapSentences(el) {
+    Array.prototype.slice.call(el.childNodes).forEach(function (node) {
+      if (node.nodeType !== 3) return;
+      var parts = node.nodeValue.match(/[\s\S]*?[.!?](?=\s|$)\s*|[\s\S]+$/g), frag = document.createDocumentFragment();
+      if (!parts) return;
+      parts.forEach(function (part) {
+        var text = part.replace(/^\s+|\s+$/g, ''), span;
+        if (/^\s/.test(part)) frag.appendChild(document.createTextNode(' '));
+        if (text) { span = document.createElement('span'); span.className = 'sn'; span.textContent = text; frag.appendChild(span); }
+        if (text && /\s$/.test(part)) frag.appendChild(document.createTextNode(' '));
+      });
+      el.replaceChild(frag, node);
+    });
+  }
+  function setLang(lang, announce) {
+    LANG = I18N[lang] ? lang : 'en';
+    document.documentElement.lang = LANG;
+    try { localStorage.setItem('isp-lang', LANG); } catch (err) {}
+    applyStatic();
+    $$('.lede, .sub, .cap, .tip > span').forEach(wrapSentences);
+    renderMetrics();
+    $$('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === LANG ? 'true' : 'false'); });
+    setPlaying(S.playing);
+    setPlay3d(R3.playing);
+    paintRate();
+    applyZoom();
+    charts.forEach(function (c) { c.relabel(); });
+    if (cmp) cmp.relabel();
+    paint3d();
+    if (linkRow) rowFades();                       // the link names change width with the language
+    paint();
+    if (announce) { try { location.hash = LANG; } catch (err) {} }               // #ko / #en makes the choice a shareable link
+    if (!EMBED) ['irr-frame', 'mass-frame'].forEach(function (id) {              // the framed sections follow the page's language
+      var df = document.getElementById(id);
+      if (df && df.contentWindow) { try { df.contentWindow.postMessage({ isp: 'lang', lang: LANG }, location.origin); } catch (err) {} }
+    });
+  }
+  $$('[data-lang]').forEach(function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'), true); }); });
+  window.addEventListener('hashchange', function () {
+    var h = (location.hash || '').slice(1);
+    if ((h === 'ko' || h === 'en') && h !== LANG) setLang(h, false);
+  });
+
+  /* ---------- nav + dock ---------- */
+  var links = $$('#links a'), linkRow = $('#links'), navJump = null;
+  links.forEach(function (a) { a.setAttribute('href', location.pathname + location.search + '#' + a.getAttribute('href').split('#')[1]); });
+  // The link row slides sideways when it does not fit: fades mark the sides with more links, and the link of the
+  // section on screen is slid into view.
+  function edgeFades(el) {
+    var max = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('more-l', max > 2 && el.scrollLeft > 2);
+    el.classList.toggle('more-r', max > 2 && el.scrollLeft < max - 2);
+  }
+  function rowFades() { edgeFades(linkRow); }
+  function showLink(a) {
+    var max = linkRow.scrollWidth - linkRow.clientWidth;
+    if (max <= 2) return;
+    var x = clamp(a.offsetLeft - linkRow.offsetLeft - (linkRow.clientWidth - a.offsetWidth) / 2, 0, max);
+    try { linkRow.scrollTo({ left: x, behavior: reduced ? 'auto' : 'smooth' }); } catch (err) { linkRow.scrollLeft = x; }
+  }
+  linkRow.addEventListener('scroll', rowFades, { passive: true });
+  window.addEventListener('resize', rowFades);
+  rowFades();
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var el = document.getElementById(a.hash.slice(1));
+      if (!el) return;
+      e.preventDefault();
+      el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      navJump = { el: el, at: Date.now() };          // if the frame above grows on the way, the jump is redone (see the frame's height)
+    });
+  });
+  if (window.IntersectionObserver) {
+    var spy = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        links.forEach(function (a) {
+          var here = a.hash === '#' + en.target.id;      // the links carry the page's own path (see above)
+          if (here && a.getAttribute('aria-current') !== 'true') showLink(a);
+          a.setAttribute('aria-current', here ? 'true' : 'false');
+        });
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    $$('main section').forEach(function (s) { spy.observe(s); });
+    // the bar at the bottom plays the clips at the top; it is hidden while those are on screen, above them,
+    // and while the added-disturbance section (which has its own controls) is on screen
+    var dock = $('#dock'), tr = $('#transport'), cmpSec = $('#cmp'), trShown = true, trBelow = true, cmpShown = false;
+    var stageEl = $('#stage'), repShown = false, frameShown = { irr: false, mass: false };
+    var setDock = function () { dock.hidden = trShown || trBelow || frameShown.irr || frameShown.mass || cmpShown || repShown; };      // the 3D section has its own bar
+    new IntersectionObserver(function (es) {
+      var en = es[0];
+      trShown = en.isIntersecting; trBelow = en.boundingClientRect.top > 0; setDock();
+    }).observe(tr);
+    ['irr', 'mass'].forEach(function (x) {
+      var sec = $('#' + x);
+      if (sec) new IntersectionObserver(function (es) { frameShown[x] = es[es.length - 1].isIntersecting; setDock(); }).observe(sec);
+    });
+    if (cmpSec) new IntersectionObserver(function (es) { cmpShown = es[es.length - 1].isIntersecting; setDock(); }).observe(cmpSec);      // the comparison has its own controls too
+    // The 3D model counts as on screen when at least 40 % of it is: then the bottom bar gives way to its own bar and it
+    // starts by itself. (Any edge of the section peeking in hid the bar while the signals above were being read.)
+    if (stageEl) new IntersectionObserver(function (es) {
+      var en = es[es.length - 1], r = en.isIntersecting ? en.intersectionRatio : 0;
+      repShown = r >= 0.4; setDock();
+      if (repShown && !R3.playing && !R3.held && !reduced) { if (R3.t >= T_MAX - 0.1) R3.t = T_MIN; setPlay3d(true); }
+      else if (!r && R3.playing) setPlay3d(false);
+    }, { threshold: [0, 0.4] }).observe(stageEl);
+  }
+
+  /* ---------- the time rails ---------- */
+  function placeRails() {
+    var span = T_MAX - T_MIN;
+    function pc(v) { return ((v - T_MIN) / span * 100).toFixed(2) + '%'; }
+    $$('.rail').forEach(function (rail) {
+      $$('.ticks [data-t]', rail).forEach(function (s) { s.style.left = pc(+s.getAttribute('data-t')); });
+      var b = $('.bands i', rail);
+      if (b) { b.style.left = pc(T_DIST); b.style.width = ((T_DEND - T_DIST) / span * 100).toFixed(2) + '%'; }
+    });
+    $$('input.scrub').forEach(function (s) { s.min = T_MIN; s.max = T_MAX; });
+  }
+  placeRails();
+
+  /* ---------- boot ---------- */
+  $$('[data-chart]').forEach(function (el) {
+    if (el.getAttribute('data-chart') === 'cmp') return;      // the comparison builds its own chart
+    var main = el.getAttribute('data-chart') === 'main', c = Chart(el, main ? MAINCTX : SIGCTX);
+    charts.push(c); if (main) mainChart = c;
+  });
+  charts.forEach(function (c) { c.render(); });
+  applyStatic();                                   // before anything else rewrites tagged text
+  replay = EMBED ? null : Replay();                // the frame shows no 3D view
+  cmp = Compare();                                 // nor the comparison
+  setLang(LANG, false);
+  ready();
+  if (!reduced && !EMBED) { S.t = T_MIN; play(); }   // does not wait for the clips to load; see play(). The framed copy waits for a press.
+  requestAnimationFrame(frame);
+
+  /* ---------- the irregular-cam and added-mass sections: this page again, in a frame each ---------- */
+  if (EMBED) {
+    var lastH = 0;
+    var report = function () {
+      var h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+      if (h !== lastH) { lastH = h; window.parent.postMessage({ isp: 'height', h: h }, location.origin); }
+    };
+    if (window.ResizeObserver) new ResizeObserver(report).observe(document.documentElement);
+    window.addEventListener('load', report); report();
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data) return;
+      if (e.data.isp === 'lang' && e.data.lang !== LANG) setLang(e.data.lang, false);
+      else if (e.data.isp === 'pause' && S.playing) pause();       // other clips on the page started
+    });
+  } else {
+    var frames = ['irr', 'mass'].map(function (x) {
+      var f = $('#' + x + '-frame');
+      if (f) f.src = location.pathname + '?exp=' + x + '&embed=1#' + LANG;      // an absolute path, so the /ko/ page's <base> does not move it
+      return f;
+    }).filter(Boolean);
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data) return;
+      var fr = frames.filter(function (f) { return e.source === f.contentWindow; })[0];
+      if (!fr) return;
+      if (e.data.isp === 'height') {
+        // The frame's address carries the language the page had when it was set; a frame that loads late (lazily) after a
+        // language change would come up in the old one, so it is told the current one with every report.
+        try { e.source.postMessage({ isp: 'lang', lang: LANG }, location.origin); } catch (err) {}
+        // A frame loads late (lazily) and then grows to its content. Whoever is reading below it should not be pushed:
+        // a menu jump in progress to a section below is redone, and otherwise the page scrolls by the change.
+        var before = fr.getBoundingClientRect(), grow = e.data.h - before.height;
+        fr.style.height = e.data.h + 'px';
+        if (!grow) return;
+        var jump = navJump && Date.now() - navJump.at < 4000 && (fr.compareDocumentPosition(navJump.el) & 4) ? navJump.el : null;
+        if (jump) jump.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        else if (before.bottom < window.innerHeight * 0.4) window.scrollBy({ top: grow, left: 0, behavior: 'instant' });      // the reader is mostly below the frame
+      }
+      else if (e.data.isp === 'playing') {          // a framed pair started: everything else stops
+        if (S.playing) pause();
+        if (cmp && cmp.playing()) cmp.pause();
+        pauseFrames(e.source);
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
